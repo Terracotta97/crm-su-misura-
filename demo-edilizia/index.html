@@ -246,7 +246,8 @@ return header('Panoramica aziendale','Cantieri, persone e spese sotto controllo.
 '<div class="layout2">'+panel('Cantieri attivi',active.map(function(s){return '<div class="row" style="margin:14px 0"><div><button class="link" data-open-site="'+esc(s.id)+'">'+esc(s.name)+'</button><div class="small muted" style="margin:6px 0">'+esc(s.city)+' · '+(insertionDate(s)?'inserito '+fmtDate(insertionDate(s),true)+' · ':'')+num(s.progress)+'% avanzamento</div><div class="progress" style="width:240px;max-width:90%"><div style="width:'+Math.max(0,Math.min(100,s.progress))+'%"></div></div></div><div style="text-align:right"><div class="strong money">'+eur(siteContract(s))+'</div><div class="tiny muted">Costi '+eur(costs(s.id))+'</div></div></div>';}).join('')||'<p class="sub">Nessun cantiere in corso.</p>','<button class="btn small" data-nav="cantieri">Vedi tutti →</button>')+
 panel('Come funziona la giornata','<p class="sub" style="line-height:1.9">① Apri un cantiere.<br>② Clicca una data nel calendario.<br>③ Premi <b>＋ Aggiungi</b> per artigiani, spese materiali, bolle/DDT, fatture, noleggi o pagamenti.<br>④ La contabilità si aggiorna senza duplicare le fatture collegate ai DDT.</p><div class="insight" style="margin-top:17px">Un lavoro programmato non genera costi finché non viene confermato come eseguito.</div>','<button class="btn primary small" data-nav="giornata">Apri calendario →</button>')+'</div>'+
 panel('Scadenze da tenere sotto controllo',state.payables.filter(function(b){return billDue(b)>0;}).sort(function(a,b){return a.dueDate.localeCompare(b.dueDate);}).slice(0,5).map(function(b){return '<div class="row" style="padding:11px 0;border-bottom:1px solid #e8eff7"><div><strong class="small">'+esc(b.supplier)+'</strong><div class="tiny muted">'+esc(b.documentNumber||'Senza numero')+' · '+esc(fmtDate(b.dueDate,true))+' · '+esc(billCategoryName(b.category))+'</div></div><div class="actions"><span class="money strong">'+eur(billDue(b))+'</span><button class="btn small" data-bill-details="'+esc(b.id)+'">Dettaglio</button></div></div>';}).join('')||'<p class="sub">Non risultano fatture aperte.</p>','<button class="btn small" data-nav="scadenzario">Apri scadenzario →</button>')+
-panel('Ultime registrazioni',latestTable(state.entries,7),'<button class="btn small" data-nav="contabilita">Contabilità →</button>');}
+panel('Ultime registrazioni',latestTable(state.entries,7),'<button class="btn small" data-nav="contabilita">Contabilità →</button>')+
+panel('Strumenti della demo','<p class="sub" style="margin-bottom:14px">I dati di questa presentazione restano nel browser. Puoi esportare un file JSON e reimportarlo per riprendere la dimostrazione su un altro computer. PDF e foto allegati non sono inclusi nel backup.</p><div class="actions"><button class="btn" data-action="export-data">↓ Esporta backup demo</button><button class="btn" data-action="import-data">↑ Importa backup</button><button class="btn small" data-action="reset">↺ Ripristina esempi</button></div>');}
 function cantieri(){
 var filtered=state.sites.filter(function(s){return siteFilter==='tutti'||(siteFilter==='attivi'?s.status==='in_corso':siteFilter===totalStatus(s));}).slice().sort(orderByInsertion);
 var heading=siteFilter==='attivi'?'Cantieri ancora in corso':siteFilter==='concluso'?'Cantieri conclusi negli ultimi 12 mesi':siteFilter==='archivio'?'Archivio cantieri':'Tutti i cantieri';
@@ -800,6 +801,65 @@ function shiftMonth(n){var p=month.split('-');var d=new Date(+p[0],+p[1]-1+n,1);
 function shiftDate(n){var p=activeDate.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);d.setDate(d.getDate()+n);activeDate=localDate(d);month=activeDate.slice(0,7);render();}
 function confirmPresence(id){var e=state.entries.find(function(x){return x.id===id;});if(e){e.attendance='effettiva';save();render();}}
 function deleteEntry(id){var entry=state.entries.find(function(e){return e.id===id;});if(entry&&entry.billId){alert('Questo pagamento è collegato a una scadenza. Annullalo dalla sezione Scadenzario, per mantenere coerenti i saldi.');return;}if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();notify('✓ Registrazione eliminata');}
+
+/* ===== SICUREZZA DEI DATI DIMOSTRATIVI: EXPORT / IMPORT LOCALE ===== */
+function exportDemo(){
+ var payload={product:'global-technology-gestionale-demo',formatVersion:2,exportDate:new Date().toISOString(),
+  warning:'I file PDF/foto archiviati nel browser non sono inclusi in questo backup.',data:state};
+ var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ var url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='global-technology-demo-'+localDate(new Date())+'.json';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(url);},2000);
+ notify('✓ Backup JSON creato; allegati esclusi');
+}
+function validDemoBackup(data){
+ if(!data||typeof data!=='object'||!Array.isArray(data.sites)||!Array.isArray(data.people)||!Array.isArray(data.entries))return false;
+ if(data.sites.length>4000||data.people.length>10000||data.entries.length>40000)return false;
+ if(!data.sites.every(function(s){return s&&typeof s.id==='string'&&typeof s.name==='string'&&s.name.length<=250;}))return false;
+ if(!data.people.every(function(p){return p&&typeof p.id==='string'&&typeof p.name==='string';}))return false;
+ if(!data.entries.every(function(e){return e&&typeof e.id==='string'&&typeof e.type==='string'&&typeof e.siteId==='string';}))return false;
+ for(var key of ['leases','ddts','payables','payablePayments']){
+  if(data[key]!==undefined&&!Array.isArray(data[key]))return false;
+  if(Array.isArray(data[key])&&data[key].length>40000)return false;
+ }
+ var sites=new Set(data.sites.map(function(s){return s.id;})),entries=new Set(data.entries.map(function(e){return e.id;}));
+ if(data.entries.some(function(e){return !sites.has(e.siteId);})){return false;}
+ if((data.payables||[]).some(function(b){return !b||!entries.has(b.sourceEntryId)||!sites.has(b.siteId)||!(Number(b.amount)>0);})){return false;}
+ var billIds=new Set((data.payables||[]).map(function(b){return b.id;}));
+ if((data.payablePayments||[]).some(function(p){return !p||!billIds.has(p.billId)||!(Number(p.amount)>0);})){return false;}
+ return true;
+}
+function importDemo(){
+ var input=document.createElement('input');input.type='file';input.accept='application/json,.json';
+ input.onchange=function(){
+  var file=input.files&&input.files[0];if(!file)return;
+  if(file.size>4500000){alert('Il file è troppo grande per la demo nel browser (massimo 4,5 MB).');return;}
+  var reader=new FileReader();
+  reader.onload=function(){
+   try{
+    var payload=JSON.parse(String(reader.result));
+    var data=payload&&payload.product==='global-technology-gestionale-demo'?payload.data:payload;
+    if(!validDemoBackup(data))throw new Error('Il file non è un backup valido o contiene riferimenti incompleti.');
+    if(!confirm('Sostituire tutti i dati demo attualmente presenti in questo browser? I file PDF/foto già allegati non verranno ripristinati dal backup.'))return;
+    var old=state;
+    state=Object.assign({},data,{
+     leases:Array.isArray(data.leases)?data.leases:[],
+     ddts:Array.isArray(data.ddts)?data.ddts:[],
+     payables:Array.isArray(data.payables)?data.payables:[],
+     payablePayments:Array.isArray(data.payablePayments)?data.payablePayments:[]
+    });
+    try{save();}catch(e){state=old;throw e;}
+    siteId=state.sites.length?state.sites[0].id:'';
+    selectedPerson=null;go('dashboard');notify('✓ Backup demo importato');
+   }catch(e){alert('Impossibile importare il file: '+(e.message||'errore nel formato'));}
+  };
+  reader.onerror=function(){alert('Impossibile leggere il file selezionato.');};
+  reader.readAsText(file);
+ };
+ input.click();
+}
+
 function reset(){if(!confirm('Ripristinare tutti i dati fittizi di partenza? Le tue modifiche in questo browser saranno cancellate.'))return;state=mkSeed();save();siteId='c1';activeDate=localDate(new Date());month=activeDate.slice(0,7);selectedPerson=null;go('dashboard');}
 function openDB(){return new Promise(function(resolve,reject){if(!window.indexedDB){reject(new Error('IndexedDB non disponibile'));return;}var req=indexedDB.open('edilia-demo-attachments',1);req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files');};req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error);};});}
 async function saveAttachment(id,file){var db=await openDB();return new Promise(function(resolve,reject){var t=db.transaction('files','readwrite');t.objectStore('files').put(file,id);t.oncomplete=function(){db.close();resolve();};t.onerror=function(){db.close();reject(t.error);};});}
@@ -834,7 +894,7 @@ if(b.dataset.deleteEntry){deleteEntry(b.dataset.deleteEntry);return;}
 if(b.dataset.editEntry){var row=state.entries.find(function(e){return e.id===b.dataset.editEntry;});if(row&&row.billId){alert('Pagamento collegato a una fattura: usa lo Scadenzario per annullarlo o reinserirlo.');return;}addEntry(null,b.dataset.editEntry);return;}
 if(b.dataset.download){downloadAttachment(b.dataset.download);return;}
 var a=b.dataset.action;
-if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='add-bill')newPayable();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='close-ledger'){selectedPerson=null;render();}
+if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='add-bill')newPayable();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='export-data')exportDemo();else if(a==='import-data')importDemo();else if(a==='close-ledger'){selectedPerson=null;render();}
 });
 document.addEventListener('change',function(e){if(e.target.id==='sitePicker'){siteId=e.target.value;render();}else if(e.target.id==='dayPicker'&&e.target.value){activeDate=e.target.value;month=activeDate.slice(0,7);render();}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
