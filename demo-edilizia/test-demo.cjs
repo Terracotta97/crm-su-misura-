@@ -300,6 +300,7 @@ async function finishForm(){
   setValue('payAmount','5000');
   await finishForm();
   click('[data-nav="pagamenti"]');
+  click('[data-payment-filter="tutti"]');
   const marcoRow=[...document.querySelectorAll('.payment-row')].find(x=>x.textContent.includes('Marco Bianchi'));
   assert.ok(marcoRow);
   assert.match(marcoRow.textContent,/0\s*€/,'Il saldo Marco doveva azzerarsi, non diventare negativo');
