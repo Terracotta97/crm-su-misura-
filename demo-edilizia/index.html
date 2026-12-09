@@ -116,6 +116,23 @@
 #ddt-preview-body{padding:0!important;overflow:visible!important}
 .ddt-paper{padding:0!important}
 }
+
+/* Scadenzario unificato: fatture, subappalti, materiali, leasing */
+.schedule-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:15px 0}
+.schedule-row{display:grid;grid-template-columns:110px minmax(160px,1.35fr) minmax(135px,1.1fr) 100px 110px 110px auto;align-items:center;gap:12px;padding:14px 9px;border-bottom:1px solid #e8eef5}
+.schedule-row.header{font-size:10px;font-weight:800;letter-spacing:.07em;color:#72869a;text-transform:uppercase;background:#f4f7fc}
+.schedule-row:last-child{border-bottom:0}
+.schedule-row .schedule-name{font-weight:750;font-size:12px}
+.schedule-row .schedule-note{font-size:11px;color:#7a8e9f;margin-top:3px}
+.schedule-totals{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.notice-row{padding:10px 12px;background:#eff5ff;border:1px solid #d5e5fa;border-radius:10px;margin-bottom:12px;color:#365b83;font-size:12px;line-height:1.55}
+.form-note{font-size:11px;color:#677c91;margin:-2px 0 11px;line-height:1.5}
+.schedule-moves{margin:12px 0}
+.schedule-moves .row{padding:9px 0;border-bottom:1px solid #edf2f6}
+.schedule-moves .row:last-child{border-bottom:0}
+@media(max-width:1180px){.schedule-row{grid-template-columns:100px minmax(150px,1.2fr) minmax(110px,1fr) 95px auto}.schedule-row .schedule-total,.schedule-row .schedule-category{display:none}}
+@media(max-width:760px){.schedule-row{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:13px 3px}.schedule-row.header{display:none}.schedule-row .schedule-date,.schedule-row .schedule-total,.schedule-row .schedule-category{display:none}.schedule-row .schedule-actions{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column}.schedule-row .schedule-unpaid{grid-column:1;grid-row:2}.schedule-row .schedule-unpaid:before{content:'Da saldare: ';font-size:11px;color:#708395}}
+
 </style>
 </head>
 <body>
@@ -128,6 +145,7 @@
     <button data-nav="giornata"><span class="glyph">▦</span> Giornale di cantiere</button>
     <button data-nav="artigiani"><span class="glyph">♙</span> Artigiani e dipendenti</button>
     <button data-nav="pagamenti"><span class="glyph">◎</span> Pagamenti artigiani</button>
+    <button data-nav="scadenzario"><span class="glyph">▣</span> Scadenzario e fatture</button>
     <button data-nav="contabilita"><span class="glyph">€</span> Costi e redditività</button>
     <button data-nav="leasing"><span class="glyph">▰</span> Leasing e noleggi</button>
     <button data-nav="documenti"><span class="glyph">▧</span> Documenti ricevuti</button>
@@ -145,7 +163,7 @@
 (function(){
 'use strict';
 var STORAGE='edilia-demo-v1';
-var state,view='dashboard',siteId='c1',activeDate=localDate(new Date()),month=activeDate.slice(0,7),siteFilter='attivi',selectedPerson=null,paymentFilter='tutti',leaseFilter='attivi',attachmentDB=null;
+var state,view='dashboard',siteId='c1',activeDate=localDate(new Date()),month=activeDate.slice(0,7),siteFilter='attivi',selectedPerson=null,paymentFilter='tutti',leaseFilter='attivi',scheduleFilter='aperte',attachmentDB=null;
 function pad(n){return String(n).padStart(2,'0');}
 function localDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function offset(days){var d=new Date();d.setDate(d.getDate()+days);return localDate(d);}
@@ -181,10 +199,16 @@ leases:[
 {id:'l1',kind:'leasing',asset:'Autocarro 3,5 t',supplier:'Finanziaria Esempio',siteId:'c2',start:offset(-145),end:offset(180),frequency:'mensile',amount:450,nextDue:offset(14),status:'attivo',notes:'Mezzo utilizzato per trasporto materiali'},
 {id:'l2',kind:'noleggio',asset:'Ponteggio per facciata',supplier:'Noleggi Esempio',siteId:'c1',start:offset(-63),end:offset(80),frequency:'mensile',amount:750,nextDue:offset(9),status:'attivo',notes:'Noleggio ponteggio per lavori esterni'}
 ],
-ddts:[
+payables:[
+{id:'b1',category:'artigiano',supplier:'Edil Rossi S.r.l.',personId:'p2',siteId:'c1',sourceEntryId:'e2',generatedSource:false,description:'Intonaci eseguiti - fattura da ricevere',documentNumber:'ART-2026-001',issueDate:offset(-7),dueDate:offset(9),amount:560,notes:''},
+{id:'b2',category:'materiale',supplier:'Edilforniture Esempio',personId:'',siteId:'c1',sourceEntryId:'e4',generatedSource:false,description:'Fattura collegata al DDT cemento',documentNumber:'MAT-2026-145',issueDate:offset(-12),dueDate:offset(-1),amount:175,notes:''},
+{id:'b3',category:'materiale',supplier:'Edilforniture Esempio',personId:'',siteId:'c2',sourceEntryId:'e11',generatedSource:false,description:'Materiali cappotto fatturati',documentNumber:'FT 88',issueDate:offset(-3),dueDate:offset(15),amount:1440,notes:''}
+],payablePayments:[
+{id:'bp1',billId:'b2',siteId:'c1',date:offset(-4),amount:50,method:'bonifico',reference:'Acconto dimostrativo'}
+],ddts:[
 {id:'d1',number:'GT-DDT-'+new Date().getFullYear()+'-0001',date:offset(-1),siteId:'c1',recipient:'Famiglia Rossi',destination:'Via della Pace 14, Rimini',reason:'Trasferimento materiale in cantiere',transport:'Trasporto a cura del mittente',notes:'Esempio dimostrativo, non valido per impiego fiscale',items:[{description:'Sacchi cemento 25 kg',qty:25,unit:'sacchi'},{description:'Rete elettrosaldata',qty:4,unit:'pz'}]}
 ]};}
-function load(){try{var s=JSON.parse(localStorage.getItem(STORAGE));if(s&&Array.isArray(s.sites)&&Array.isArray(s.entries)&&Array.isArray(s.people)){if(!Array.isArray(s.leases))s.leases=mkSeed().leases;if(!Array.isArray(s.ddts))s.ddts=mkSeed().ddts;return s;}}catch(e){}return mkSeed();}
+function load(){try{var s=JSON.parse(localStorage.getItem(STORAGE));if(s&&Array.isArray(s.sites)&&Array.isArray(s.entries)&&Array.isArray(s.people)){if(!Array.isArray(s.leases))s.leases=mkSeed().leases;if(!Array.isArray(s.ddts))s.ddts=mkSeed().ddts;if(!Array.isArray(s.payables)){var seed=mkSeed();s.payables=seed.payables.filter(function(b){return s.entries.some(function(e){return e.id===b.sourceEntryId;});});}if(!Array.isArray(s.payablePayments)){s.payablePayments=mkSeed().payablePayments.filter(function(p){return s.payables.some(function(b){return b.id===p.billId;});});}return s;}}catch(e){}return mkSeed();}
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(e){alert('Memoria del browser piena: esporta i dati oppure libera spazio.');}}
 state=load();
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -198,7 +222,7 @@ function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).sli
 function costEntry(e){return ['presenza','materiale','noleggio','leasing','spesa','lavorazione'].includes(e.type)&&e.attendance!=='programmata';}
 function sum(xs){return xs.reduce(function(a,b){return a+(Number(b)||0);},0);}
 function costs(site){return sum(state.entries.filter(function(e){return e.siteId===site&&costEntry(e);}).map(function(e){return e.amount;}));}
-function paid(site){return sum(state.entries.filter(function(e){return e.siteId===site&&e.type==='pagamento';}).map(function(e){return e.amount;}));}
+function paid(site){return sum(state.entries.filter(function(e){return e.siteId===site&&(e.type==='pagamento'||(e.leaseId&&e.paid));}).map(function(e){return e.amount;}))+sum(state.payablePayments.filter(function(p){return p.siteId===site;}).map(function(p){return p.amount;}));}
 function siteContract(s){return Number(s.contract||0)+Number(s.variations||0);}
 function insertionDate(s){return s.createdAt||'';}
 function orderByInsertion(a,b){return (insertionDate(b)||'').localeCompare(insertionDate(a)||'') || a.name.localeCompare(b.name,'it');}
@@ -480,7 +504,253 @@ function ddtPreview(id){
  document.getElementById('ddt-preview-modal').onclick=function(ev){if(ev.target.id==='ddt-preview-modal')closeModal();};
 }
 
-function render(){var out=({dashboard:dashboard,cantieri:cantieri,giornata:giornata,artigiani:artigiani,pagamenti:pagamentiArtigiani,contabilita:contabilita,leasing:leasingNoleggi,documenti:documents,bolle:bolleDDT})[view]();document.getElementById('content').innerHTML=out+'<div class="footer">GLOBAL TECHNOLOGY · PROTOTIPO DIMOSTRATIVO, NON SOFTWARE DEFINITIVO. Dati fittizi e salvataggio locale nel browser; nessun backend, login, database condiviso o gestione fiscale certificata.</div>';document.querySelectorAll('[data-nav]').forEach(function(el){el.classList.toggle('active',el.getAttribute('data-nav')===view);});}
+
+/* ===== GLOBAL TECHNOLOGY: SCADENZARIO UNIFICATO =====
+ * I costi derivano sempre e soltanto dal registro del cantiere.
+ * Una fattura/scadenza NON genera un secondo costo se collegata a un lavoro/DDT esistente.
+ * Una rata registrata nel contratto leasing genera un costo effettivo, non una scadenza pagata duplicata.
+ */
+function money2(value){return Math.round((Number(value)||0)*100)/100;}
+function billPayments(bill){
+ var external=state.payablePayments.filter(function(p){return p.billId===bill.id;});
+ var artisan=state.entries.filter(function(e){return e.type==='pagamento'&&e.billId===bill.id;});
+ return external.concat(artisan).sort(function(a,b){return b.date.localeCompare(a.date);});
+}
+function billPaid(bill){return money2(sum(billPayments(bill).map(function(x){return x.amount;})));}
+function billDue(bill){return money2(Math.max(0,Number(bill.amount)-billPaid(bill)));}
+function billStatus(bill){
+ if(billDue(bill)<=0)return 'pagata';
+ if(bill.dueDate<localDate(new Date()))return 'scaduta';
+ return 'aperta';
+}
+function billCategoryName(kind){return ({artigiano:'Subappalto',materiale:'Materiali',noleggio:'Leasing / noleggio',fornitore:'Fornitore',altro:'Altra spesa'})[kind]||kind;}
+function billSource(bill){return state.entries.find(function(e){return e.id===bill.sourceEntryId;})||null;}
+function isSourceAvailable(e,billId){
+ return costEntry(e)&&!state.payables.some(function(b){return b.sourceEntryId===e.id&&b.id!==billId;});
+}
+function billSourceOptions(site,category,personId,billId){
+ return state.entries.filter(function(e){
+  if(e.siteId!==site||!isSourceAvailable(e,billId))return false;
+  if(category==='artigiano')return !!e.personId&&e.personId===personId&&getPerson(e.personId)?.kind==='artigiano';
+  if(e.personId)return false;
+  if(category==='materiale')return e.type==='materiale';
+  if(category==='noleggio')return ['noleggio','leasing'].includes(e.type);
+  return ['spesa','lavorazione'].includes(e.type);
+ }).sort(function(a,b){return b.date.localeCompare(a.date);});
+}
+function unbilledDDT(){
+ return state.entries.filter(function(e){
+  return e.type==='materiale'&&e.docType==='ddt'&&!state.payables.some(function(b){return b.sourceEntryId===e.id;})&&
+  !state.entries.some(function(x){return x.type==='fattura'&&x.relatedId===e.id;});
+ });
+}
+function scadenzario(){
+ var bills=state.payables.slice().sort(function(a,b){return a.dueDate.localeCompare(b.dueDate);});
+ var open=bills.filter(function(b){return billDue(b)>0;});
+ var overdue=open.filter(function(b){return billStatus(b)==='scaduta';});
+ var totalDue=sum(open.map(billDue)),totalOver=sum(overdue.map(billDue));
+ var leaseForecast=state.leases.filter(function(l){return l.status==='attivo'&&!!l.nextDue;}).sort(function(a,b){return a.nextDue.localeCompare(b.nextDue);});
+ var visible=bills.filter(function(b){return scheduleFilter==='tutte'||(scheduleFilter==='aperte'&&billDue(b)>0)||(scheduleFilter==='scadute'&&billStatus(b)==='scaduta')||(scheduleFilter==='pagate'&&billStatus(b)==='pagata');});
+ var rows=visible.map(function(b){
+ var due=billDue(b),status=billStatus(b),site=getSite(b.siteId);
+ return '<div class="schedule-row">'+
+ '<div class="schedule-date"><b class="small">'+esc(fmtDate(b.dueDate,true))+'</b><div class="tiny muted">'+(status==='scaduta'?'Scaduta':status==='pagata'?'Pagata':'In scadenza')+'</div></div>'+
+ '<div><div class="schedule-name">'+esc(b.supplier)+'</div><div class="schedule-note">'+esc(b.documentNumber||'Senza numero')+' · '+esc(b.description)+'</div></div>'+
+ '<div class="schedule-category"><div class="small">'+esc(billCategoryName(b.category))+'</div><div class="tiny muted">'+esc(site?site.name:'—')+'</div></div>'+
+ '<div class="schedule-total money">'+eur(b.amount)+'</div>'+
+ '<div class="schedule-unpaid money"><span class="pill '+(status==='scaduta'?'urgent':status==='pagata'?'done':'')+'">'+eur(due)+'</span></div>'+
+ '<div class="tiny muted">'+(billPayments(b).length?billPayments(b).length+' pagamenti':'Da pagare')+'</div>'+
+ '<div class="actions schedule-actions"><button class="btn small" data-bill-details="'+esc(b.id)+'">Dettaglio</button>'+
+ (due>0?'<button class="btn primary small" data-pay-bill="'+esc(b.id)+'">Paga</button>':'')+
+ '</div></div>';
+ }).join('');
+ var leasingRows=leaseForecast.map(function(l){return '<div class="schedule-row">'+
+ '<div class="schedule-date small"><b>'+esc(fmtDate(l.nextDue,true))+'</b></div>'+
+ '<div><div class="schedule-name">'+esc(l.asset)+'</div><div class="schedule-note">'+esc(l.supplier)+' · Canone '+esc(l.frequency)+'</div></div>'+
+ '<div class="schedule-category small">Leasing / noleggio</div>'+
+ '<div class="schedule-total money">'+eur(l.amount)+'</div>'+
+ '<div class="schedule-unpaid money"><span class="pill late">Prevista</span></div>'+
+ '<div class="tiny muted">'+esc((getSite(l.siteId)||{}).name||'—')+'</div>'+
+ '<div class="actions schedule-actions"><button class="btn primary small" data-pay-lease="'+esc(l.id)+'">Registra rata</button></div></div>';}).join('');
+ var ddts=unbilledDDT();
+ var ddtRows=ddts.slice(0,8).map(function(e){return '<div class="row" style="border-bottom:1px solid #edf1f7;padding:11px 0;gap:12px"><div><strong class="small">'+esc(e.description)+'</strong><div class="tiny muted">'+esc(e.docNumber||'DDT senza numero')+' · '+esc((getSite(e.siteId)||{}).name||'—')+'</div></div>'+
+ '<div class="actions"><strong class="money">'+eur(e.amount)+'</strong><button class="btn small" data-new-bill-source="'+esc(e.id)+'">＋ Scadenza fattura</button></div></div>';}).join('');
+ return header('Scadenzario e fatture','Un solo punto per controllare fatture materiali, subappalti, fornitori, pagamenti e rate previste.','<button class="btn primary" data-action="add-bill">＋ Nuova fattura / scadenza</button>')+
+ '<div class="cards">'+stat('Ancora da pagare',eur(totalDue),'Solo fatture e debiti registrati')+
+ stat('Scaduto',eur(totalOver),overdue.length+' scadenze oltre la data')+
+ stat('Già pagato',eur(sum(bills.map(billPaid))),'Versamenti associati alle scadenze')+
+ stat('Rate future',eur(sum(leaseForecast.map(function(l){return l.amount;}))),leaseForecast.length+' prossime scadenze leasing')+'</div>'+
+ '<div class="filterbar">'+[['aperte','Da pagare'],['scadute','Scadute'],['pagate','Pagate'],['tutte','Tutte']].map(function(a){return '<button class="filter '+(scheduleFilter===a[0]?'active':'')+'" data-schedule-filter="'+a[0]+'">'+a[1]+'</button>';}).join('')+'</div>'+
+ panel('Fatture e debiti','<div class="schedule-row header"><span>Scadenza</span><span>Fornitore / riferimento</span><span>Categoria</span><span>Importo</span><span>Residuo</span><span>Pagamenti</span><span>Azioni</span></div>'+
+ (rows||'<div class="empty-state">Nessuna scadenza in questa categoria.</div>'))+
+ panel('Leasing e noleggi — prossime rate','<div class="notice-row">Le rate future sono promemoria: diventano costi solo quando premi “Registra rata”. Non sono sommate alle fatture aperte.</div>'+
+ '<div class="schedule-row header"><span>Data prevista</span><span>Contratto</span><span>Tipologia</span><span>Canone</span><span>Stato</span><span>Cantiere</span><span>Azioni</span></div>'+
+ (leasingRows||'<p class="sub">Nessuna rata programmata.</p>'))+
+ panel('DDT in attesa di fattura','<div class="notice-row">I materiali già registrati sono costi del cantiere. La fattura collegata serve a gestire la scadenza, senza contarli una seconda volta.</div>'+
+ (ddtRows||'<p class="sub">Nessun DDT senza fattura collegata.</p>'))+
+ '<p class="footer">Demo senza IVA, contabilità ufficiale, notifiche automatiche o pagamenti bancari reali. Lo scadenzario rappresenta soltanto ciò che è stato registrato nel prototipo.</p>';
+}
+function billSourceDropdown(selected,billId){
+ var select=document.getElementById('f_sourceEntryId');
+ if(!select)return;
+ var form=document.getElementById('modalForm'),kind=form.elements.category.value,site=form.elements.siteId.value,person=form.elements.personId.value;
+ var entries=billSourceOptions(site,kind,person,billId);
+ var rows=['<option value="">Nessun costo collegato → crea una nuova voce di costo</option>'];
+ entries.forEach(function(e){rows.push('<option value="'+esc(e.id)+'">'+esc(fmtDate(e.date,true)+' · '+e.description+' · '+eur(e.amount))+'</option>');});
+ select.innerHTML=rows.join('');
+ select.value=selected&&entries.some(function(e){return e.id===selected;})?selected:'';
+}
+function newPayable(id,sourceId){
+ var existing=id?state.payables.find(function(b){return b.id===id;}):null;
+ if(id&&!existing)return;
+ var source=sourceId?state.entries.find(function(e){return e.id===sourceId;}):null;
+ if(source&&!costEntry(source)){alert('Il collegamento scelto non è un costo registrato.');return;}
+ var initialSite=existing?existing.siteId:source?source.siteId:siteId;
+ var initialCategory=existing?existing.category:source?(source.personId?'artigiano':source.type==='materiale'?'materiale':['leasing','noleggio'].includes(source.type)?'noleggio':'fornitore'):'artigiano';
+ var initialPerson=existing?existing.personId||'':source?source.personId||'':'';
+ var amount=existing?existing.amount:source?source.amount:0;
+ var content='<div class="notice-row">Collegando una fattura a materiale, DDT o lavoro già registrato, il costo NON viene conteggiato una seconda volta. Se non selezioni un costo, viene creato anche un costo nuovo nel cantiere.</div>'+
+ selectField('Categoria','category',[['artigiano','Artigiano / subappalto'],['materiale','Materiale / DDT'],['fornitore','Fornitore / servizio'],['noleggio','Noleggio / leasing'],['altro','Altra spesa']],initialCategory)+
+ '<div class="form-row">'+selectField('Cantiere','siteId',siteOpts(),initialSite)+
+ selectField('Artigiano (se subappalto)','personId',[['','Seleziona artigiano']].concat(state.people.filter(function(p){return p.kind==='artigiano';}).map(function(p){return [p.id,p.name];})),initialPerson)+'</div>'+
+ f('Fornitore / beneficiario','supplier','text',existing?existing.supplier:source?(source.personId?personName(source.personId):source.supplier||''):'','required maxlength="140"')+
+ selectField('Collega un costo già presente','sourceEntryId',[['','Nessun costo: crea nuova voce']],existing?existing.sourceEntryId:source?source.id:'')+
+ '<div class="form-note">Per un DDT o una lavorazione già registrati, scegli la voce esistente. Una fattura corrisponde a un costo collegato in questa demo.</div>'+
+ f('Descrizione della fattura / lavoro','description','text',existing?existing.description:source?source.description:'','required maxlength="180"')+
+ '<div class="form-row">'+f('Numero fattura / riferimento','documentNumber','text',existing?existing.documentNumber:'','maxlength="80"')+
+ f('Importo simulato, senza IVA (€)','amount','number',amount,'min="0.01" step=".01" required')+'</div>'+
+ '<div class="form-row">'+f('Data fattura','issueDate','date',existing?existing.issueDate:localDate(new Date()),'required')+
+ f('Data scadenza','dueDate','date',existing?existing.dueDate:offset(30),'required')+'</div>'+
+ '<div class="formgroup"><label for="billNotes">Note</label><textarea class="field wide" id="billNotes" name="notes" rows="2">'+esc(existing?existing.notes:'')+'</textarea></div>';
+ modal(existing?'Modifica fattura / scadenza':'Nuova fattura / scadenza',content,function(d){
+  var category=String(d.get('category')),site=String(d.get('siteId')),person=String(d.get('personId')||''),sourceId=String(d.get('sourceEntryId')||'');
+  var supplier=String(d.get('supplier')||'').trim(),description=String(d.get('description')||'').trim();
+  var amount=Number(d.get('amount')),issued=String(d.get('issueDate')),due=String(d.get('dueDate'));
+  if(!supplier||!description||!Number.isFinite(amount)||amount<=0){alert('Inserisci fornitore, descrizione e importo positivo.');return;}
+  if(!state.sites.some(function(x){return x.id===site;})){alert('Cantiere non trovato.');return;}
+  if(due<issued){alert('La scadenza non può precedere la data della fattura.');return;}
+  if(category==='artigiano'&&(!person||getPerson(person)?.kind!=='artigiano')){alert('Scegli un artigiano valido.');return;}
+  if(existing){
+   if(amount+0.001<billPaid(existing)){alert('Il nuovo importo è inferiore ai pagamenti già effettuati.');return;}
+   var data=Object.assign({},existing,{supplier:supplier,description:description,documentNumber:String(d.get('documentNumber')||''),issueDate:issued,dueDate:due,amount:money2(amount),notes:String(d.get('notes')||'')});
+   Object.assign(existing,data);
+   if(existing.generatedSource){var generated=billSource(existing);if(generated){generated.amount=money2(amount);generated.rate=money2(amount);generated.description=description;generated.supplier=supplier;}}
+  }else{
+   var selected=sourceId?state.entries.find(function(e){return e.id===sourceId;}):null;
+   if(sourceId&&(!selected||!isSourceAvailable(selected,null)||!billSourceOptions(site,category,person,null).some(function(e){return e.id===sourceId;}))){
+    alert('La voce di costo selezionata non è disponibile o non appartiene a questo cantiere/beneficiario.');return;
+   }
+   if(selected&&amount>Number(selected.amount)+0.01){alert('Per questa demo la fattura collegata non può superare il costo originale (senza IVA).');return;}
+   var billId=uid(),generated=false;
+   if(!selected){
+     var kind=category==='artigiano'?'lavorazione':category==='materiale'?'materiale':category==='noleggio'?'noleggio':'spesa';
+     selected={id:uid(),siteId:site,date:issued,type:kind,personId:category==='artigiano'?person:'',supplier:supplier,
+      description:description,qty:1,rate:money2(amount),unit:'a corpo',amount:money2(amount),docType:'fattura',
+      docNumber:String(d.get('documentNumber')||''),fileName:'',generatedFromBill:billId};
+     state.entries.push(selected);generated=true;
+   }
+   state.payables.push({id:billId,category:category,siteId:site,personId:person,supplier:supplier,
+    sourceEntryId:selected.id,generatedSource:generated,description:description,documentNumber:String(d.get('documentNumber')||''),
+    issueDate:issued,dueDate:due,amount:money2(amount),notes:String(d.get('notes')||'')});
+  }
+  save();closeModal();go('scadenzario');notify('✓ Fattura / scadenza salvata (nessun costo duplicato)');
+ },existing?'Salva modifiche':'Salva scadenza');
+ var form=document.getElementById('modalForm');
+ var categoryField=form.elements.category,siteField=form.elements.siteId,personField=form.elements.personId,sourceField=form.elements.sourceEntryId;
+ var sourceSelected=existing?existing.sourceEntryId:source?source.id:'';
+ function refresh(fromSource){
+  var cat=categoryField.value;
+  var personRow=personField.closest('.formgroup');
+  personRow.classList.toggle('hidden',cat!=='artigiano');
+  personField.disabled=cat!=='artigiano';
+  if(fromSource){
+   var e=state.entries.find(function(x){return x.id===sourceField.value;});
+   if(e){form.elements.amount.value=e.amount;form.elements.description.value=e.description;
+    if(e.personId)form.elements.supplier.value=personName(e.personId);
+    else if(e.supplier)form.elements.supplier.value=e.supplier;}
+  }
+ }
+ if(existing){
+  [categoryField,siteField,personField,sourceField].forEach(function(el){el.disabled=true;});
+  // Campi bloccati per evitare modifiche retroattive a costi già collegati.
+  var readonly=document.createElement('p');readonly.className='form-note';readonly.textContent='Collegamento a cantiere, categoria e costo bloccato nelle modifiche per preservare lo storico.';
+  sourceField.closest('.formgroup').appendChild(readonly);
+ }else{
+  billSourceDropdown(sourceSelected,null);
+  categoryField.onchange=function(){billSourceDropdown('',null);refresh(false);};
+  siteField.onchange=function(){billSourceDropdown('',null);refresh(false);};
+  personField.onchange=function(){if(categoryField.value==='artigiano'){var p=getPerson(personField.value);if(p)form.elements.supplier.value=p.name;}billSourceDropdown('',null);};
+  sourceField.onchange=function(){refresh(true);};
+ }
+ refresh(false);
+}
+function editPayable(id){newPayable(id);}
+function payPayable(id){
+ var bill=state.payables.find(function(b){return b.id===id;});if(!bill)return;
+ var remaining=billDue(bill);if(remaining<=0){alert('Questa fattura risulta già saldata.');return;}
+ var content='<div class="notice-row">Il pagamento aggiorna il saldo della scadenza e, se riguarda un artigiano, anche i suoi pagamenti. NON crea un nuovo costo del cantiere.</div>'+
+ f('Beneficiario','beneficiary','text',bill.supplier,'disabled')+
+ f('Importo residuo (€)','remaining','text',eur(remaining),'disabled')+
+ '<div class="form-row">'+f('Importo da pagare (€)','amount','number',remaining,'min="0.01" step=".01" max="'+remaining+'" required')+
+ f('Data pagamento','date','date',localDate(new Date()),'required')+'</div>'+
+ selectField('Modalità','method',[['bonifico','Bonifico'],['contanti','Contanti'],['assegno','Assegno'],['altro','Altro']], 'bonifico')+
+ f('Riferimento / nota','reference','text','');
+ modal('Registra pagamento · '+bill.supplier,content,function(d){
+  var amount=money2(d.get('amount')),date=String(d.get('date'));
+  if(!Number.isFinite(amount)||amount<=0||amount>billDue(bill)+0.001){alert('Importo superiore al residuo o non valido.');return;}
+  if(!date){alert('Indica la data pagamento.');return;}
+  var reference=String(d.get('reference')||''),method=String(d.get('method')||'bonifico');
+  if(bill.category==='artigiano'){
+   state.entries.push({id:uid(),siteId:bill.siteId,date:date,type:'pagamento',personId:bill.personId,
+    billId:bill.id,description:'Pagamento fattura '+(bill.documentNumber||bill.description),amount:amount,
+    method:method,reference:reference,docType:'',docNumber:bill.documentNumber||'',fileName:''});
+  }else{
+   state.payablePayments.push({id:uid(),billId:bill.id,siteId:bill.siteId,date:date,amount:amount,method:method,reference:reference});
+  }
+  save();closeModal();go('scadenzario');notify('✓ Pagamento registrato; residuo aggiornato');
+ },'Registra pagamento');
+}
+function billDetails(id){
+ var bill=state.payables.find(function(b){return b.id===id;});if(!bill)return;
+ var records=billPayments(bill),source=billSource(bill),site=getSite(bill.siteId);
+ var body='<div class="row" style="margin-bottom:13px"><div><strong>'+esc(bill.supplier)+'</strong><div class="tiny muted">'+esc(billCategoryName(bill.category))+' · '+esc(site?site.name:'—')+'</div></div><span class="pill">'+esc(billStatus(bill))+'</span></div>'+
+ '<div class="cards" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+stat('Fattura',eur(bill.amount),'')+
+ stat('Pagato',eur(billPaid(bill)),records.length+' movimenti')+
+ stat('Da saldare',eur(billDue(bill)),'Scadenza '+fmtDate(bill.dueDate,true))+'</div>'+
+ '<p class="sub">'+esc(bill.description)+' · '+esc(bill.documentNumber||'Senza numero')+
+ (source?' · Costo collegato: '+esc(source.description):' · ATTENZIONE: costo originale non trovato')+'</p>'+
+ '<h3 style="margin-top:22px;font-size:14px">Pagamenti registrati</h3>'+
+ '<div class="schedule-moves">'+(records.map(function(p){
+ return '<div class="row"><div><strong class="small">'+esc(fmtDate(p.date,true))+'</strong><div class="tiny muted">'+esc(p.method||'Bonifico')+' '+esc(p.reference||'')+'</div></div>'+
+ '<div class="actions"><strong class="money">'+eur(p.amount)+'</strong><button type="button" class="btn small warn" data-delete-bill-payment="'+esc(p.id)+'">Annulla</button></div></div>';
+ }).join('')||'<p class="sub">Nessun pagamento effettuato.</p>')+'</div>';
+ modal('Dettaglio scadenza',body,function(){closeModal();},'Chiudi');
+ var actions=document.getElementById('modalForm').querySelector('.dialog-b');
+ actions.insertAdjacentHTML('beforeend','<div class="actions" style="margin-top:17px"><button type="button" class="btn small" data-edit-bill="'+esc(bill.id)+'">Modifica dati fattura</button>'+
+ (records.length?'':'<button type="button" class="btn small warn" data-delete-bill="'+esc(bill.id)+'">Elimina fattura / scadenza</button>')+'</div>');
+}
+function deletePayablePayment(id){
+ var p=state.payablePayments.find(function(x){return x.id===id;});
+ if(p){
+  if(!confirm('Annullare il pagamento registrato? Il saldo della fattura tornerà aperto.'))return;
+  var billId=p.billId;state.payablePayments=state.payablePayments.filter(function(x){return x.id!==id;});save();closeModal();billDetails(billId);notify('✓ Pagamento annullato');return;
+ }
+ var entry=state.entries.find(function(x){return x.id===id&&x.type==='pagamento'&&x.billId;});
+ if(entry){
+  if(!confirm('Annullare il pagamento artigiano? Verrà tolto anche dal suo storico.'))return;
+  var billId=entry.billId;state.entries=state.entries.filter(function(x){return x.id!==id;});save();closeModal();billDetails(billId);notify('✓ Pagamento artigiano annullato');
+ }
+}
+function deletePayable(id){
+ var bill=state.payables.find(function(x){return x.id===id;});if(!bill)return;
+ if(billPayments(bill).length){alert('Non puoi eliminare una fattura con pagamenti registrati. Annulla prima i pagamenti, se erano prove.');return;}
+ if(!confirm('Eliminare questa scadenza dalla demo?'+(bill.generatedSource?' Verrà rimosso anche il costo creato automaticamente.':' Il costo originale del DDT/lavoro resterà salvato.')))return;
+ state.payables=state.payables.filter(function(x){return x.id!==id;});
+ if(bill.generatedSource)state.entries=state.entries.filter(function(x){return x.id!==bill.sourceEntryId;});
+ save();closeModal();go('scadenzario');notify('✓ Scadenza eliminata');
+}
+
+function render(){var out=({dashboard:dashboard,cantieri:cantieri,giornata:giornata,artigiani:artigiani,pagamenti:pagamentiArtigiani,scadenzario:scadenzario,contabilita:contabilita,leasing:leasingNoleggi,documenti:documents,bolle:bolleDDT})[view]();document.getElementById('content').innerHTML=out+'<div class="footer">GLOBAL TECHNOLOGY · PROTOTIPO DIMOSTRATIVO, NON SOFTWARE DEFINITIVO. Dati fittizi e salvataggio locale nel browser; nessun backend, login, database condiviso o gestione fiscale certificata.</div>';document.querySelectorAll('[data-nav]').forEach(function(el){el.classList.toggle('active',el.getAttribute('data-nav')===view);});}
 function f(label,name,type,value,extras){return '<div class="formgroup"><label for="f_'+name+'">'+label+'</label><input class="field wide" id="f_'+name+'" name="'+name+'" type="'+(type||'text')+'" value="'+esc(value==null?'':value)+'" '+(extras||'')+'></div>';}
 function selectField(label,name,opts,value){return '<div class="formgroup"><label for="f_'+name+'">'+label+'</label><select class="select wide" name="'+name+'" id="f_'+name+'">'+opts.map(function(k){return '<option value="'+esc(k[0])+'" '+(k[0]===value?'selected':'')+'>'+esc(k[1])+'</option>';}).join('')+'</select></div>';}
 function modal(title,body,onSubmit,submit){document.getElementById('modal-root').innerHTML='<div class="modal" id="backdrop"><div class="dialog" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="dialog-h"><div><div class="eyebrow">GLOBAL TECHNOLOGY · DEMO</div><h2>'+esc(title)+'</h2></div><button class="close" type="button" id="closeModal" aria-label="Chiudi">×</button></div><form id="modalForm"><div class="dialog-b">'+body+'</div><div class="dialog-f"><button class="btn" type="button" id="cancelModal">Annulla</button><button class="btn primary" type="submit">'+(submit||'Salva registrazione')+'</button></div></form></div></div>';document.getElementById('closeModal').onclick=closeModal;document.getElementById('cancelModal').onclick=closeModal;document.getElementById('backdrop').addEventListener('click',function(e){if(e.target.id==='backdrop')closeModal();});document.getElementById('modalForm').onsubmit=async function(e){e.preventDefault();var form=e.currentTarget;var btn=form.querySelector('button[type="submit"]');if(form.dataset.saving==='yes')return;if(!form.reportValidity())return;form.dataset.saving='yes';btn.disabled=true;var previous=btn.textContent;btn.textContent='Salvataggio…';try{await onSubmit(new FormData(form),form);}catch(err){console.error('Errore salvataggio demo:',err);alert('Salvataggio non riuscito: '+(err&&err.message?err.message:'errore imprevisto'));}finally{btn.disabled=false;btn.textContent=previous;form.dataset.saving='no';}};}
@@ -528,15 +798,22 @@ modal=function(title,body,submit,text){origModal(title,body,submit,text);var for
 function shiftMonth(n){var p=month.split('-');var d=new Date(+p[0],+p[1]-1+n,1);month=localDate(d).slice(0,7);render();}
 function shiftDate(n){var p=activeDate.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);d.setDate(d.getDate()+n);activeDate=localDate(d);month=activeDate.slice(0,7);render();}
 function confirmPresence(id){var e=state.entries.find(function(x){return x.id===id;});if(e){e.attendance='effettiva';save();render();}}
-function deleteEntry(id){if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();}
+function deleteEntry(id){if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();notify('✓ Registrazione eliminata');}
 function reset(){if(!confirm('Ripristinare tutti i dati fittizi di partenza? Le tue modifiche in questo browser saranno cancellate.'))return;state=mkSeed();save();siteId='c1';activeDate=localDate(new Date());month=activeDate.slice(0,7);selectedPerson=null;go('dashboard');}
 function openDB(){return new Promise(function(resolve,reject){if(!window.indexedDB){reject(new Error('IndexedDB non disponibile'));return;}var req=indexedDB.open('edilia-demo-attachments',1);req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files');};req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error);};});}
 async function saveAttachment(id,file){var db=await openDB();return new Promise(function(resolve,reject){var t=db.transaction('files','readwrite');t.objectStore('files').put(file,id);t.oncomplete=function(){db.close();resolve();};t.onerror=function(){db.close();reject(t.error);};});}
 async function downloadAttachment(id){var e=state.entries.find(function(x){return x.id===id;});if(!e||!e.fileName)return;try{var db=await openDB();var blob=await new Promise(function(resolve,reject){var t=db.transaction('files','readonly');var req=t.objectStore('files').get(id);req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error);};});db.close();if(!blob){alert('Allegato non disponibile in questo browser.');return;}var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=e.fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},3000);}catch(err){alert('Non è possibile leggere il documento da questo browser.');}}
 document.addEventListener('click',function(ev){
-var b=ev.target.closest('[data-nav],[data-action],[data-open-site],[data-site-filter],[data-edit-site],[data-month],[data-day],[data-select-date],[data-ledger],[data-pay-person],[data-confirm-entry],[data-delete-entry],[data-edit-entry],[data-download],[data-payment-filter],[data-lease-filter],[data-lease-details],[data-edit-lease],[data-pay-lease],[data-view-ddt],[data-edit-ddt]');if(!b)return;
+var b=ev.target.closest('[data-nav],[data-action],[data-open-site],[data-site-filter],[data-edit-site],[data-month],[data-day],[data-select-date],[data-ledger],[data-pay-person],[data-confirm-entry],[data-delete-entry],[data-edit-entry],[data-download],[data-payment-filter],[data-lease-filter],[data-lease-details],[data-edit-lease],[data-pay-lease],[data-view-ddt],[data-edit-ddt],[data-schedule-filter],[data-new-bill-source],[data-pay-bill],[data-bill-details],[data-edit-bill],[data-delete-bill],[data-delete-bill-payment]');if(!b)return;
 if(b.dataset.nav){go(b.dataset.nav);return;}
 if(b.dataset.paymentFilter){paymentFilter=b.dataset.paymentFilter;render();return;}
+if(b.dataset.scheduleFilter){scheduleFilter=b.dataset.scheduleFilter;render();return;}
+if(b.dataset.newBillSource){newPayable(null,b.dataset.newBillSource);return;}
+if(b.dataset.payBill){payPayable(b.dataset.payBill);return;}
+if(b.dataset.billDetails){billDetails(b.dataset.billDetails);return;}
+if(b.dataset.editBill){editPayable(b.dataset.editBill);return;}
+if(b.dataset.deleteBill){deletePayable(b.dataset.deleteBill);return;}
+if(b.dataset.deleteBillPayment){deletePayablePayment(b.dataset.deleteBillPayment);return;}
 if(b.dataset.leaseFilter){leaseFilter=b.dataset.leaseFilter;render();return;}
 if(b.dataset.leaseDetails){leaseDetails(b.dataset.leaseDetails);return;}
 if(b.dataset.editLease){addLease(b.dataset.editLease);return;}
@@ -556,7 +833,7 @@ if(b.dataset.deleteEntry){deleteEntry(b.dataset.deleteEntry);return;}
 if(b.dataset.editEntry){addEntry(null,b.dataset.editEntry);return;}
 if(b.dataset.download){downloadAttachment(b.dataset.download);return;}
 var a=b.dataset.action;
-if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='close-ledger'){selectedPerson=null;render();}
+if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='add-bill')newPayable();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='close-ledger'){selectedPerson=null;render();}
 });
 document.addEventListener('change',function(e){if(e.target.id==='sitePicker'){siteId=e.target.value;render();}else if(e.target.id==='dayPicker'&&e.target.value){activeDate=e.target.value;month=activeDate.slice(0,7);render();}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
