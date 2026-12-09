@@ -478,7 +478,7 @@ function ddtEditor(id){
  },item?'Salva modifiche':'Salva bolla');
  var button=document.getElementById('appendDdtRow');button.onclick=function(){
   var target=document.getElementById('ddt-items');var n=target.querySelectorAll('[data-ddt-row]').length+1;
-  target.insertAdjacentHTML('beforeend',ddtItemRow(n));button.scrollIntoView({block:'nearest',behavior:'smooth'});
+  target.insertAdjacentHTML('beforeend',ddtItemRow(n));if(typeof button.scrollIntoView==='function')button.scrollIntoView({block:'nearest',behavior:'smooth'});
  };
 }
 function ddtPreview(id){
