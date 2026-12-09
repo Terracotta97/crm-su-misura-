@@ -179,7 +179,7 @@ async function finishForm(){
   const costAfterPay=stored().entries.filter(e=>e.siteId===newSite.id&&['presenza','materiale','noleggio','spesa','lavorazione','leasing'].includes(e.type)&&e.attendance!=='programmata').reduce((n,e)=>n+e.amount,0);
   assert.equal(costAfterPay,costBeforePay,'Pagamento di fattura aggiunto ai costi una seconda volta');
   click('[data-bill-details="'+newBill.id+'"]');
-  assert.match(document.getElementById('modal-root').textContent,/€\s*150/,'Saldo parziale fornitore errato');
+  assert.match(document.getElementById('modal-root').textContent,/150\s*€/,'Saldo parziale fornitore errato');
   click('[data-delete-bill-payment="'+payments[0].id+'"]');
   assert.equal(stored().payablePayments.filter(p=>p.billId===newBill.id).length,0,'Annullamento pagamento non eseguito');
   click('#cancelModal');
@@ -212,7 +212,7 @@ async function finishForm(){
   const paidAfter=stored().entries.filter(e=>e.type==='pagamento'&&e.personId==='p1').reduce((n,e)=>n+e.amount,0);
   assert.equal(paidAfter,paidBefore+80,'Pagamento artigiano non riflesso nel suo saldo');
   click('[data-bill-details="'+artisanBill.id+'"]');
-  assert.match(document.getElementById('modal-root').textContent,/€\s*160/,'Residuo artigiano non corretto');
+  assert.match(document.getElementById('modal-root').textContent,/160\s*€/,'Residuo artigiano non corretto');
   click('#cancelModal');
 
   // DDT cartaceo già presente e senza scadenza di fattura: collegamento rapido.
