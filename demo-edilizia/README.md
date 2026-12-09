@@ -50,6 +50,10 @@ La demo è composta da un solo file HTML autonomo, senza bisogno di installazion
 
 Questo progetto è ospitato esclusivamente nel branch `demo-gestionale-edilizia`, nella directory `demo-edilizia/`. Il branch `main` e il gestionale originale **non sono stati modificati**.
 
+## Verifiche tecniche
+
+[Leggi il rapporto delle prove automatiche e dei limiti del dimostrativo](VERIFICHE.md).
+
 ## Identità aziendale e verifica
 
 - Logo e palette blu di **Global Technology** (Edilizia, Impianti, Infissi).
