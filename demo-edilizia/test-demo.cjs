@@ -123,7 +123,107 @@ async function finishForm(){
   assert.match(document.getElementById('ddt-paper').textContent,/FAC-SIMILE DIMOSTRATIVO/);
   click('#cancelDdtPreview');
 
+
+  // SCADENZARIO: fattura collegata a un materiale non raddoppia il costo.
+  click('[data-nav="scadenzario"]');
+  assert.match(document.getElementById('content').textContent,/Scadenzario e fatture/);
+  assert.match(document.getElementById('content').textContent,/Leasing e noleggi — prossime rate/);
+  assert.match(document.getElementById('content').textContent,/DDT senza scadenza associata/);
+  let entries=stored().entries;
+  const siteCostsBefore=entries.filter(e=>e.siteId===newSite.id&&['presenza','materiale','noleggio','spesa','lavorazione','leasing'].includes(e.type)&&e.attendance!=='programmata').reduce((n,e)=>n+e.amount,0);
+  click('[data-action="add-bill"]');
+  setValue('category','materiale');
+  setValue('siteId',newSite.id);
+  setValue('supplier','Fornitore carta demo');
+  setValue('sourceEntryId',material.id);
+  setValue('documentNumber','FT-TEST-1');
+  setValue('issueDate','2026-11-18');
+  setValue('dueDate','2027-01-20');
+  await finishForm();
+  const linked=stored().payables.find(b=>b.documentNumber==='FT-TEST-1');
+  assert.ok(linked,'Scadenza materiale non salvata');
+  assert.equal(linked.sourceEntryId,material.id);
+  assert.equal(linked.generatedSource,false,'Il costo esistente doveva essere riutilizzato');
+  const costsLinked=stored().entries.filter(e=>e.siteId===newSite.id&&['presenza','materiale','noleggio','spesa','lavorazione','leasing'].includes(e.type)&&e.attendance!=='programmata').reduce((n,e)=>n+e.amount,0);
+  assert.equal(costsLinked,siteCostsBefore,'Collegare la fattura ha duplicato il costo materiale');
+  // Verifica modifica della fattura: i campi bloccati non devono annullare il submit.
+  click('[data-bill-details="'+linked.id+'"]');
+  click('[data-edit-bill="'+linked.id+'"]');
+  setValue('documentNumber','FT-TEST-1B');
+  setValue('dueDate','2027-02-20');
+  await finishForm();
+  const edited=stored().payables.find(b=>b.id===linked.id);
+  assert.equal(edited.documentNumber,'FT-TEST-1B');
+  assert.equal(edited.dueDate,'2027-02-20');
+
+  // Fattura FORNITORE senza costo precedente: crea costo UNA sola volta.
+  click('[data-action="add-bill"]');
+  setValue('category','fornitore');
+  setValue('siteId',newSite.id);
+  setValue('supplier','Fornitore prova B');
+  setValue('description','Trasporto aggiuntivo demo');
+  setValue('documentNumber','F-SERV-001');
+  setValue('amount','225');
+  setValue('dueDate','2027-03-01');
+  await finishForm();
+  const newBill=stored().payables.find(b=>b.documentNumber==='F-SERV-001');
+  assert.ok(newBill&&newBill.generatedSource,'Nuovo costo non generato');
+  assert.equal(stored().entries.find(e=>e.id===newBill.sourceEntryId).amount,225);
+  const costBeforePay=stored().entries.filter(e=>e.siteId===newSite.id&&['presenza','materiale','noleggio','spesa','lavorazione','leasing'].includes(e.type)&&e.attendance!=='programmata').reduce((n,e)=>n+e.amount,0);
+  click('[data-pay-bill="'+newBill.id+'"]');
+  setValue('amount','75');
+  await finishForm();
+  let payments=stored().payablePayments.filter(p=>p.billId===newBill.id);
+  assert.equal(payments.length,1);
+  assert.equal(payments[0].amount,75);
+  const costAfterPay=stored().entries.filter(e=>e.siteId===newSite.id&&['presenza','materiale','noleggio','spesa','lavorazione','leasing'].includes(e.type)&&e.attendance!=='programmata').reduce((n,e)=>n+e.amount,0);
+  assert.equal(costAfterPay,costBeforePay,'Pagamento di fattura aggiunto ai costi una seconda volta');
+  click('[data-bill-details="'+newBill.id+'"]');
+  assert.match(document.getElementById('modal-root').textContent,/€\s*150/,'Saldo parziale fornitore errato');
+  click('[data-delete-bill-payment="'+payments[0].id+'"]');
+  assert.equal(stored().payablePayments.filter(p=>p.billId===newBill.id).length,0,'Annullamento pagamento non eseguito');
+  click('#cancelModal');
+  click('[data-pay-bill="'+newBill.id+'"]');
+  setValue('amount','225');
+  await finishForm();
+  click('[data-schedule-filter="pagate"]');
+  assert.match(document.getElementById('content').textContent,/Fornitore prova B/,'Fattura saldata non presente nel filtro pagate');
+
+  // ARTIGIANO: la fattura si collega a una giornata già maturata.
+  click('[data-schedule-filter="tutte"]');
+  click('[data-action="add-bill"]');
+  setValue('category','artigiano');
+  setValue('siteId',newSite.id);
+  setValue('personId','p1');
+  setValue('sourceEntryId',presence.id);
+  setValue('documentNumber','ART-PROVA-001');
+  setValue('issueDate','2026-11-18');
+  setValue('dueDate','2027-03-15');
+  await finishForm();
+  const artisanBill=stored().payables.find(b=>b.documentNumber==='ART-PROVA-001');
+  assert.ok(artisanBill&&artisanBill.personId==='p1');
+  const paidBefore=stored().entries.filter(e=>e.type==='pagamento'&&e.personId==='p1').reduce((n,e)=>n+e.amount,0);
+  click('[data-pay-bill="'+artisanBill.id+'"]');
+  setValue('amount','80');
+  await finishForm();
+  const artisanPayment=stored().entries.find(e=>e.billId===artisanBill.id&&e.type==='pagamento');
+  assert.ok(artisanPayment,'Pagamento artigiano non registrato nel registro giornaliero');
+  assert.equal(artisanPayment.amount,80);
+  const paidAfter=stored().entries.filter(e=>e.type==='pagamento'&&e.personId==='p1').reduce((n,e)=>n+e.amount,0);
+  assert.equal(paidAfter,paidBefore+80,'Pagamento artigiano non riflesso nel suo saldo');
+  click('[data-bill-details="'+artisanBill.id+'"]');
+  assert.match(document.getElementById('modal-root').textContent,/€\s*160/,'Residuo artigiano non corretto');
+  click('#cancelModal');
+
+  // DDT cartaceo già presente e senza scadenza di fattura: collegamento rapido.
+  click('[data-schedule-filter="aperte"]');
+  const pendingDDT=stored().entries.find(e=>e.id==='e7');
+  assert.ok(pendingDDT,'DDT campione mancante');
+  click('[data-new-bill-source="'+pendingDDT.id+'"]');
+  assert.equal(document.getElementById('modalForm').elements.namedItem('sourceEntryId').value,pendingDDT.id);
+  click('#cancelModal');
+
   assert.deepEqual(scriptErrors.map(e=>e.message),[],'Errori runtime non previsti');
-  console.log('OK: salvataggio cantieri/materiali, pagamenti artigiani, leasing e rate, DDT numerati con anteprima.');
+  console.log('OK: cantieri, giornate, leasing, DDT, scadenzario fatture, modifiche, costi senza duplicazioni, pagamenti parziali e artigiani.');
   dom.window.close();
 })().catch(e=>{console.error(e);process.exitCode=1;dom.window.close();});
