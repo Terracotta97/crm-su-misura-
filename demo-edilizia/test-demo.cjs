@@ -111,16 +111,24 @@ async function finishForm(){
   setValue('destination','Via Test 11, Rimini');
   setValue('ddt_desc_1','Sacchi di cemento');
   setValue('ddt_qty_1','12');
+  click('#appendDdtRow');
+  setValue('ddt_desc_2','Pannelli isolanti');
+  setValue('ddt_qty_2','5');
+  setValue('ddt_unit_2','pz');
   await finishForm();
   const data=stored();
   assert.equal(data.ddts.length,ddtCount+1,'Bolla non salvata');
   const ddt=data.ddts[data.ddts.length-1];
   assert.match(ddt.number,/^GT-DDT-\d{4}-\d{4}$/);
-  assert.equal(ddt.items.length,1);
+  assert.equal(ddt.items.length,2);
   assert.equal(ddt.items[0].qty,12);
   click('[data-view-ddt="'+ddt.id+'"]');
   assert.match(document.getElementById('ddt-paper').textContent,/Sacchi di cemento/);
   assert.match(document.getElementById('ddt-paper').textContent,/FAC-SIMILE DIMOSTRATIVO/);
+  let printed=false;
+  dom.window.print=()=>{printed=true;};
+  click('#printDdt');
+  assert.equal(printed,true,'Pulsante stampa/PDF non funzionante');
   click('#cancelDdtPreview');
 
 
@@ -284,6 +292,19 @@ async function finishForm(){
   assert.equal(stored().sites[0].name,'Villa Rossi da backup','Import errato ha modificato i dati');
   document.createElement=createElement;
 
+
+  // Acconto artigiano superiore al maturato: non sottrarre il credito agli altri debiti.
+  click('[data-nav="pagamenti"]');
+  click('[data-pay-person="p1"]');
+  setValue('description','Acconto anticipato demo');
+  setValue('payAmount','5000');
+  await finishForm();
+  click('[data-nav="pagamenti"]');
+  const marcoRow=[...document.querySelectorAll('.payment-row')].find(x=>x.textContent.includes('Marco Bianchi'));
+  assert.ok(marcoRow);
+  assert.match(marcoRow.textContent,/0\s*€/,'Il saldo Marco doveva azzerarsi, non diventare negativo');
+  const ediRow=[...document.querySelectorAll('.payment-row')].find(x=>x.textContent.includes('Edil Rossi S.r.l.'));
+  assert.ok(ediRow&&ediRow.textContent.includes('560'),'Il credito di Marco non deve cancellare il debito di Edil Rossi');
   // Reset degli esempi e controllo dei dati modello.
   click('[data-action="reset"]');
   assert.equal(stored().sites[0].name,'Ristrutturazione Villa Rossi');
