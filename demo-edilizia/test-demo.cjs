@@ -223,7 +223,73 @@ async function finishForm(){
   assert.equal(document.getElementById('modalForm').elements.namedItem('sourceEntryId').value,pendingDDT.id);
   click('#cancelModal');
 
+
+  // SCADENZARIO: scadenze arretrate e stato "pagata" separati.
+  click('[data-nav="scadenzario"]');
+  click('[data-schedule-filter="scadute"]');
+  assert.match(document.getElementById('content').textContent,/MAT-2026-145/,'Fattura esempio scaduta non elencata');
+  click('[data-schedule-filter="pagate"]');
+  assert.match(document.getElementById('content').textContent,/F-SERV-001/,'Fattura saldata non elencata');
+
+  // EXPORT: backup JSON con dati demo, senza allegati.
+  click('[data-nav="dashboard"]');
+  let fileHref='',fileName='';
+  dom.window.URL.createObjectURL=()=>('blob:global-technology-test');
+  dom.window.URL.revokeObjectURL=()=>{};
+  const anchorClick=dom.window.HTMLAnchorElement.prototype.click;
+  dom.window.HTMLAnchorElement.prototype.click=function(){fileHref=this.href;fileName=this.download;};
+  click('[data-action="export-data"]');
+  assert.match(fileName,/^global-technology-demo-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(fileHref,/blob:global-technology-test/);
+  dom.window.HTMLAnchorElement.prototype.click=anchorClick;
+
+  // IMPORT: un file backup valido sostituisce i dati e aggiorna la dashboard.
+  const snapshot=stored();
+  const importedData=JSON.parse(JSON.stringify(snapshot));
+  importedData.sites[0].name='Villa Rossi da backup';
+  let chosenInput=null;
+  const createElement=document.createElement.bind(document);
+  document.createElement=function(tag){
+    const elem=createElement(tag);
+    if(tag==='input'){chosenInput=elem;elem.click=()=>{};}
+    return elem;
+  };
+  dom.window.FileReader=class {
+    readAsText(){this.result=JSON.stringify({product:'global-technology-gestionale-demo',formatVersion:2,data:importedData});this.onload();}
+  };
+  click('[data-action="import-data"]');
+  assert.ok(chosenInput,'Input import non creato');
+  Object.defineProperty(chosenInput,'files',{configurable:true,value:[{size:1024}]});
+  chosenInput.onchange();
+  assert.equal(stored().sites[0].name,'Villa Rossi da backup','Import backup non riuscito');
+  document.createElement=createElement;
+
+  // Verifica schema import: dati senza riferimenti non devono essere accettati.
+  const invalid=JSON.parse(JSON.stringify(importedData));
+  invalid.payables[0].sourceEntryId='costo-inesistente';
+  const notice=[];
+  dom.window.alert=(txt)=>notice.push(String(txt));
+  dom.window.FileReader=class {
+    readAsText(){this.result=JSON.stringify({product:'global-technology-gestionale-demo',data:invalid});this.onload();}
+  };
+  document.createElement=function(tag){
+    const elem=createElement(tag);
+    if(tag==='input'){chosenInput=elem;elem.click=()=>{};}
+    return elem;
+  };
+  click('[data-action="import-data"]');
+  Object.defineProperty(chosenInput,'files',{configurable:true,value:[{size:1024}]});
+  chosenInput.onchange();
+  assert.ok(notice.some(msg=>msg.includes('backup valido')),'Backup con riferimenti errati non rifiutato');
+  assert.equal(stored().sites[0].name,'Villa Rossi da backup','Import errato ha modificato i dati');
+  document.createElement=createElement;
+
+  // Reset degli esempi e controllo dei dati modello.
+  click('[data-action="reset"]');
+  assert.equal(stored().sites[0].name,'Ristrutturazione Villa Rossi');
+  assert.equal(stored().payables.length,3,'Le fatture demo non sono tornate al reset');
+  assert.equal(stored().leases.length,2,'I contratti esempio non sono tornati al reset');
   assert.deepEqual(scriptErrors.map(e=>e.message),[],'Errori runtime non previsti');
-  console.log('OK: cantieri, giornate, leasing, DDT, scadenzario fatture, modifiche, costi senza duplicazioni, pagamenti parziali e artigiani.');
+  console.log('OK: UI, cantieri e giorni, leasing, DDT, fatture e scadenze, pagamenti parziali, costi unici, backup/import e ripristino.');
   dom.window.close();
 })().catch(e=>{console.error(e);process.exitCode=1;dom.window.close();});
