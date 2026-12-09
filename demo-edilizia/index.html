@@ -209,7 +209,7 @@ payables:[
 {id:'d1',number:'GT-DDT-'+new Date().getFullYear()+'-0001',date:offset(-1),siteId:'c1',recipient:'Famiglia Rossi',destination:'Via della Pace 14, Rimini',reason:'Trasferimento materiale in cantiere',transport:'Trasporto a cura del mittente',notes:'Esempio dimostrativo, non valido per impiego fiscale',items:[{description:'Sacchi cemento 25 kg',qty:25,unit:'sacchi'},{description:'Rete elettrosaldata',qty:4,unit:'pz'}]}
 ]};}
 function load(){try{var s=JSON.parse(localStorage.getItem(STORAGE));if(s&&Array.isArray(s.sites)&&Array.isArray(s.entries)&&Array.isArray(s.people)){if(!Array.isArray(s.leases))s.leases=mkSeed().leases;if(!Array.isArray(s.ddts))s.ddts=mkSeed().ddts;if(!Array.isArray(s.payables)){var seed=mkSeed();s.payables=seed.payables.filter(function(b){return s.entries.some(function(e){return e.id===b.sourceEntryId;});});}if(!Array.isArray(s.payablePayments)){s.payablePayments=mkSeed().payablePayments.filter(function(p){return s.payables.some(function(b){return b.id===p.billId;});});}return s;}}catch(e){}return mkSeed();}
-function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(e){alert('Memoria del browser piena: esporta i dati oppure libera spazio.');}}
+function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(e){alert('Impossibile salvare nel browser: spazio pieno o memoria non disponibile. La modifica non è stata archiviata.');throw e;}}
 state=load();
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function eur(n){return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(n)||0);}
@@ -540,8 +540,7 @@ function billSourceOptions(site,category,personId,billId){
 }
 function unbilledDDT(){
  return state.entries.filter(function(e){
-  return e.type==='materiale'&&e.docType==='ddt'&&!state.payables.some(function(b){return b.sourceEntryId===e.id;})&&
-  !state.entries.some(function(x){return x.type==='fattura'&&x.relatedId===e.id;});
+  return e.type==='materiale'&&e.docType==='ddt'&&!state.payables.some(function(b){return b.sourceEntryId===e.id;});
  });
 }
 function scadenzario(){
@@ -586,7 +585,7 @@ function scadenzario(){
  panel('Leasing e noleggi — prossime rate','<div class="notice-row">Le rate future sono promemoria: diventano costi solo quando premi “Registra rata”. Non sono sommate alle fatture aperte.</div>'+
  '<div class="schedule-row header"><span>Data prevista</span><span>Contratto</span><span>Tipologia</span><span>Canone</span><span>Stato</span><span>Cantiere</span><span>Azioni</span></div>'+
  (leasingRows||'<p class="sub">Nessuna rata programmata.</p>'))+
- panel('DDT in attesa di fattura','<div class="notice-row">I materiali già registrati sono costi del cantiere. La fattura collegata serve a gestire la scadenza, senza contarli una seconda volta.</div>'+
+ panel('DDT senza scadenza associata','<div class="notice-row">I materiali già registrati sono costi del cantiere. Collega anche la scadenza della fattura, senza contarli una seconda volta.</div>'+
  (ddtRows||'<p class="sub">Nessun DDT senza fattura collegata.</p>'))+
  '<p class="footer">Demo senza IVA, contabilità ufficiale, notifiche automatiche o pagamenti bancari reali. Lo scadenzario rappresenta soltanto ciò che è stato registrato nel prototipo.</p>';
 }
@@ -623,7 +622,7 @@ function newPayable(id,sourceId){
  f('Data scadenza','dueDate','date',existing?existing.dueDate:offset(30),'required')+'</div>'+
  '<div class="formgroup"><label for="billNotes">Note</label><textarea class="field wide" id="billNotes" name="notes" rows="2">'+esc(existing?existing.notes:'')+'</textarea></div>';
  modal(existing?'Modifica fattura / scadenza':'Nuova fattura / scadenza',content,function(d){
-  var category=String(d.get('category')),site=String(d.get('siteId')),person=String(d.get('personId')||''),sourceId=String(d.get('sourceEntryId')||'');
+  var category=existing?existing.category:String(d.get('category')),site=existing?existing.siteId:String(d.get('siteId')),person=existing?existing.personId||'':String(d.get('personId')||''),sourceId=existing?existing.sourceEntryId:String(d.get('sourceEntryId')||'');
   var supplier=String(d.get('supplier')||'').trim(),description=String(d.get('description')||'').trim();
   var amount=Number(d.get('amount')),issued=String(d.get('issueDate')),due=String(d.get('dueDate'));
   if(!supplier||!description||!Number.isFinite(amount)||amount<=0){alert('Inserisci fornitore, descrizione e importo positivo.');return;}
@@ -632,9 +631,10 @@ function newPayable(id,sourceId){
   if(category==='artigiano'&&(!person||getPerson(person)?.kind!=='artigiano')){alert('Scegli un artigiano valido.');return;}
   if(existing){
    if(amount+0.001<billPaid(existing)){alert('Il nuovo importo è inferiore ai pagamenti già effettuati.');return;}
+   if(!existing.generatedSource&&billSource(existing)&&amount>Number(billSource(existing).amount)+0.01){alert('Per questa demo l’importo della fattura non può superare quello del costo collegato, senza IVA.');return;}
    var data=Object.assign({},existing,{supplier:supplier,description:description,documentNumber:String(d.get('documentNumber')||''),issueDate:issued,dueDate:due,amount:money2(amount),notes:String(d.get('notes')||'')});
    Object.assign(existing,data);
-   if(existing.generatedSource){var generated=billSource(existing);if(generated){generated.amount=money2(amount);generated.rate=money2(amount);generated.description=description;generated.supplier=supplier;}}
+   if(existing.generatedSource){var generated=billSource(existing);if(generated){generated.amount=money2(amount);generated.rate=money2(amount);generated.description=description;generated.supplier=supplier;generated.docNumber=String(d.get('documentNumber')||'');}}
   }else{
    var selected=sourceId?state.entries.find(function(e){return e.id===sourceId;}):null;
    if(sourceId&&(!selected||!isSourceAvailable(selected,null)||!billSourceOptions(site,category,person,null).some(function(e){return e.id===sourceId;}))){
@@ -662,7 +662,7 @@ function newPayable(id,sourceId){
   var cat=categoryField.value;
   var personRow=personField.closest('.formgroup');
   personRow.classList.toggle('hidden',cat!=='artigiano');
-  personField.disabled=cat!=='artigiano';
+  personField.disabled=!!existing||cat!=='artigiano';
   if(fromSource){
    var e=state.entries.find(function(x){return x.id===sourceField.value;});
    if(e){form.elements.amount.value=e.amount;form.elements.description.value=e.description;
@@ -798,7 +798,7 @@ modal=function(title,body,submit,text){origModal(title,body,submit,text);var for
 function shiftMonth(n){var p=month.split('-');var d=new Date(+p[0],+p[1]-1+n,1);month=localDate(d).slice(0,7);render();}
 function shiftDate(n){var p=activeDate.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);d.setDate(d.getDate()+n);activeDate=localDate(d);month=activeDate.slice(0,7);render();}
 function confirmPresence(id){var e=state.entries.find(function(x){return x.id===id;});if(e){e.attendance='effettiva';save();render();}}
-function deleteEntry(id){if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();notify('✓ Registrazione eliminata');}
+function deleteEntry(id){var entry=state.entries.find(function(e){return e.id===id;});if(entry&&entry.billId){alert('Questo pagamento è collegato a una scadenza. Annullalo dalla sezione Scadenzario, per mantenere coerenti i saldi.');return;}if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();notify('✓ Registrazione eliminata');}
 function reset(){if(!confirm('Ripristinare tutti i dati fittizi di partenza? Le tue modifiche in questo browser saranno cancellate.'))return;state=mkSeed();save();siteId='c1';activeDate=localDate(new Date());month=activeDate.slice(0,7);selectedPerson=null;go('dashboard');}
 function openDB(){return new Promise(function(resolve,reject){if(!window.indexedDB){reject(new Error('IndexedDB non disponibile'));return;}var req=indexedDB.open('edilia-demo-attachments',1);req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files');};req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error);};});}
 async function saveAttachment(id,file){var db=await openDB();return new Promise(function(resolve,reject){var t=db.transaction('files','readwrite');t.objectStore('files').put(file,id);t.oncomplete=function(){db.close();resolve();};t.onerror=function(){db.close();reject(t.error);};});}
@@ -830,7 +830,7 @@ if(b.dataset.ledger){selectedPerson=b.dataset.ledger;go('artigiani');return;}
 if(b.dataset.payPerson){addEntry('pagamento',null,b.dataset.payPerson);return;}
 if(b.dataset.confirmEntry){confirmPresence(b.dataset.confirmEntry);return;}
 if(b.dataset.deleteEntry){deleteEntry(b.dataset.deleteEntry);return;}
-if(b.dataset.editEntry){addEntry(null,b.dataset.editEntry);return;}
+if(b.dataset.editEntry){var row=state.entries.find(function(e){return e.id===b.dataset.editEntry;});if(row&&row.billId){alert('Pagamento collegato a una fattura: usa lo Scadenzario per annullarlo o reinserirlo.');return;}addEntry(null,b.dataset.editEntry);return;}
 if(b.dataset.download){downloadAttachment(b.dataset.download);return;}
 var a=b.dataset.action;
 if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='add-bill')newPayable();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='close-ledger'){selectedPerson=null;render();}
