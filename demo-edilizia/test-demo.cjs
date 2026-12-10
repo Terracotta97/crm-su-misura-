@@ -67,7 +67,7 @@ async function finishForm(){
   click('[data-nav="contabilita"]');
   assert.match(document.getElementById('content').textContent,/Costi registrati/);
   click('[data-nav="documenti"]');
-  assert.match(document.getElementById('content').textContent,/Archivio documentale/);
+  assert.match(document.getElementById('content').textContent,/Archivio allegati/);
 
   // Leasing e noleggi: creazione, registrazione rata e costo collegato al cantiere
   click('[data-nav="leasing"]');
@@ -239,7 +239,7 @@ async function finishForm(){
   click('[data-schedule-filter="pagate"]');
   assert.match(document.getElementById('content').textContent,/F-SERV-001/,'Fattura saldata non elencata');
 
-  // EXPORT: backup JSON con dati demo, senza allegati.
+  // EXPORT: backup JSON completo con dati demo e allegati (se presenti).
   click('[data-nav="dashboard"]');
   let fileHref='',fileName='';
   dom.window.URL.createObjectURL=()=>('blob:global-technology-test');
@@ -247,7 +247,7 @@ async function finishForm(){
   const anchorClick=dom.window.HTMLAnchorElement.prototype.click;
   dom.window.HTMLAnchorElement.prototype.click=function(){fileHref=this.href;fileName=this.download;};
   click('[data-action="export-data"]');
-  assert.match(fileName,/^global-technology-demo-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(fileName,/^global-technology-demo-completa-\d{4}-\d{2}-\d{2}\.json$/);
   assert.match(fileHref,/blob:global-technology-test/);
   dom.window.HTMLAnchorElement.prototype.click=anchorClick;
 
@@ -268,7 +268,7 @@ async function finishForm(){
   click('[data-action="import-data"]');
   assert.ok(chosenInput,'Input import non creato');
   Object.defineProperty(chosenInput,'files',{configurable:true,value:[{size:1024}]});
-  chosenInput.onchange();
+  await chosenInput.onchange();
   assert.equal(stored().sites[0].name,'Villa Rossi da backup','Import backup non riuscito');
   document.createElement=createElement;
 
@@ -287,7 +287,7 @@ async function finishForm(){
   };
   click('[data-action="import-data"]');
   Object.defineProperty(chosenInput,'files',{configurable:true,value:[{size:1024}]});
-  chosenInput.onchange();
+  await chosenInput.onchange();
   assert.ok(notice.some(msg=>msg.includes('backup valido')),'Backup con riferimenti errati non rifiutato');
   assert.equal(stored().sites[0].name,'Villa Rossi da backup','Import errato ha modificato i dati');
   document.createElement=createElement;
