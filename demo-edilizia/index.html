@@ -424,7 +424,7 @@ function addLease(id){
  siteId:String(d.get('siteId')),start:String(d.get('start')),end:String(d.get('end')),frequency:String(d.get('frequency')),
  amount:Number(d.get('amount')),nextDue:String(d.get('nextDue')),status:String(d.get('status')),notes:String(d.get('notes'))};
  if(!record.asset||!record.supplier||!(record.amount>0)){alert('Inserisci mezzo, fornitore e canone valido.');return;}
- if(l)Object.assign(l,record);else state.leases.push(record);
+ if(l){Object.assign(l,record);state.attachments.forEach(function(a){if(a.ownerType==='lease'&&a.ownerId===l.id)a.siteId=l.siteId;});}else state.leases.push(record);
  save();closeModal();go('leasing');notify('✓ Contratto salvato nella demo');
  },l?'Salva modifiche':'Salva contratto');
 }
@@ -468,7 +468,7 @@ function bolleDDT(){
  '<div class="ddt-date small">'+esc(fmtDate(d.date,true))+'</div>'+
  '<div class="ddt-site small">'+esc(site?site.name:'—')+'</div>'+
  '<div class="small">'+esc(d.recipient||'—')+'</div>'+
- '<div class="actions"><button class="btn small" data-view-ddt="'+esc(d.id)+'">Anteprima / PDF</button><button class="btn small" data-edit-ddt="'+esc(d.id)+'">Modifica</button></div></div>';}).join('');
+ '<div class="actions"><button class="btn small" data-view-ddt="'+esc(d.id)+'">Anteprima / PDF</button><button class="btn small" data-edit-ddt="'+esc(d.id)+'">Modifica</button>'+attachmentActions('ddt',d.id)+'</div></div>';}).join('');
  return header('Bolle / DDT','Compila documenti di trasporto dimostrativi, visualizzali e salvali in PDF tramite stampa.','<button class="btn primary" data-action="add-ddt">＋ Crea una bolla</button>')+
  '<div class="cards">'+stat('Bolle nella demo',documents.length,'Numerazione progressiva dimostrativa')+
  stat('Cantieri collegabili',state.sites.length,'Destinazione del materiale')+
@@ -780,6 +780,7 @@ function deletePayable(id){
  var bill=state.payables.find(function(x){return x.id===id;});if(!bill)return;
  if(billPayments(bill).length){alert('Non puoi eliminare una fattura con pagamenti registrati. Annulla prima i pagamenti, se erano prove.');return;}
  if(!confirm('Eliminare questa scadenza dalla demo?'+(bill.generatedSource?' Verrà rimosso anche il costo creato automaticamente.':' Il costo originale del DDT/lavoro resterà salvato.')))return;
+ state.attachments.forEach(function(a){if((a.ownerType==='bill'&&a.ownerId===id)||(bill.generatedSource&&a.ownerType==='entry'&&a.ownerId===bill.sourceEntryId)){a.ownerType='site';a.ownerId=bill.siteId;a.siteId=bill.siteId;a.legacy=false;}});
  state.payables=state.payables.filter(function(x){return x.id!==id;});
  if(bill.generatedSource)state.entries=state.entries.filter(function(x){return x.id!==bill.sourceEntryId;});
  save();closeModal();go('scadenzario');notify('✓ Scadenza eliminata');
@@ -822,7 +823,7 @@ if(x.type==='pagamento'&&!x.personId){alert('Seleziona l’artigiano che riceve 
 if(x.type==='presenza'&&!x.personId){alert('Seleziona la persona presente.');return;}
 if(!x.description){alert('Inserisci una descrizione.');return;}
 var file=form.querySelector('#f_attachment').files[0];if(file){try{validateAttachmentFile(file);}catch(err){alert(err.message);return;}}
-if(e)Object.assign(e,x);else state.entries.push(x);save();
+if(e){Object.assign(e,x);state.attachments.forEach(function(a){if(a.ownerType==='entry'&&a.ownerId===e.id)a.siteId=e.siteId;});}else state.entries.push(x);save();
 if(file){try{await attachFiles('entry',x.id,[file]);}catch(err){alert('Registrazione salvata, ma allegato NON salvato: '+err.message);}}
 siteId=x.siteId;activeDate=x.date;month=x.date.slice(0,7);closeModal();go(x.type==='fattura'?'documenti':'giornata');notify('✓ '+(e?'Registrazione aggiornata':'Registrazione salvata nel cantiere'));});
 }
@@ -835,7 +836,7 @@ modal=function(title,body,submit,text){origModal(title,body,submit,text);var for
 function shiftMonth(n){var p=month.split('-');var d=new Date(+p[0],+p[1]-1+n,1);month=localDate(d).slice(0,7);render();}
 function shiftDate(n){var p=activeDate.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);d.setDate(d.getDate()+n);activeDate=localDate(d);month=activeDate.slice(0,7);render();}
 function confirmPresence(id){var e=state.entries.find(function(x){return x.id===id;});if(e){e.attendance='effettiva';save();render();}}
-function deleteEntry(id){var entry=state.entries.find(function(e){return e.id===id;});if(entry&&entry.billId){alert('Questo pagamento è collegato a una scadenza. Annullalo dalla sezione Scadenzario, per mantenere coerenti i saldi.');return;}if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();notify('✓ Registrazione eliminata. Allegati eventualmente associati restano nell’archivio finché non vengono eliminati.');}
+function deleteEntry(id){var entry=state.entries.find(function(e){return e.id===id;});if(entry&&entry.billId){alert('Questo pagamento è collegato a una scadenza. Annullalo dalla sezione Scadenzario, per mantenere coerenti i saldi.');return;}if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});if(entry)state.attachments.forEach(function(a){if(a.ownerType==='entry'&&a.ownerId===id){a.ownerType='site';a.ownerId=entry.siteId;a.siteId=entry.siteId;a.legacy=false;}});save();render();notify('✓ Registrazione eliminata; eventuali PDF/foto restano nell’archivio del cantiere.');}
 
 /* ===== SICUREZZA DEI DATI DIMOSTRATIVI: EXPORT / IMPORT LOCALE ===== */
 function blobToDataURL(blob){
@@ -965,7 +966,7 @@ function importDemo(){
  };
  input.click();
 }
-function reset(){if(!confirm('Ripristinare tutti i dati fittizi di partenza? Le tue modifiche in questo browser saranno cancellate.'))return;state=mkSeed();save();siteId='c1';activeDate=localDate(new Date());month=activeDate.slice(0,7);selectedPerson=null;go('dashboard');}
+function reset(){if(!confirm('Ripristinare tutti i dati fittizi di partenza? Anche i PDF/foto caricati in questa demo verranno eliminati. Esporta prima un backup completo!'))return;var ids=(state.attachments||[]).map(function(a){return a.id;});state=mkSeed();save();siteId='c1';activeDate=localDate(new Date());month=activeDate.slice(0,7);selectedPerson=null;go('dashboard');ids.forEach(function(id){eraseAttachmentBlob(id).catch(function(){});});}
 
 /* ===== ARCHIVIO ALLEGATI LOCALE =====
  * Metadata nel registro demo; file PDF e foto nell'IndexedDB dello stesso browser.
