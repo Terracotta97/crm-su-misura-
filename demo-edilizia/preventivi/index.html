@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#073986">
+<title>Global Technology · Area preventivi originale</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#142a45;background:#f5f8fc}
+*{box-sizing:border-box}body{margin:0}button,input,a{font:inherit}a{color:inherit}.top{background:#073986;color:white;padding:18px max(20px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.brand{font-size:19px;font-weight:840;letter-spacing:-.03em}.brand small{display:block;font-size:10px;font-weight:600;letter-spacing:.13em;color:#d4e4ff;margin-top:3px}
+.back{font-size:12px;color:#fff;text-decoration:none;border:1px solid #6f9bd2;padding:10px 14px;border-radius:9px}.back:hover{background:#25589b}
+main{width:min(1100px,calc(100% - 32px));margin:35px auto 60px}.eyebrow{letter-spacing:.12em;font-size:11px;text-transform:uppercase;font-weight:800;color:#2464a7}
+h1{font-size:clamp(27px,4vw,39px);line-height:1.13;margin:9px 0 12px;letter-spacing:-.04em}p{line-height:1.6;color:#536981;margin:0 0 16px}.intro{max-width:780px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:27px}.card{background:white;border:1px solid #e1e9f4;border-radius:16px;padding:24px;box-shadow:0 7px 30px rgba(21,62,107,.04)}.card h2{margin:0 0 10px;color:#103a74;font-size:18px}.card p{font-size:13px}.wide{grid-column:1/-1}
+.pill{display:inline-block;background:#e8f1ff;color:#18529c;border:1px solid #cadcf5;border-radius:99px;font-size:11px;font-weight:780;padding:6px 11px;margin:6px 0 14px}
+button,.button{border:1px solid #0b4b99;background:#0b4b99;border-radius:9px;color:white;font-size:13px;font-weight:760;text-decoration:none;padding:11px 16px;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;min-height:44px}
+button.secondary,.button.secondary{color:#0b4b99;background:white}
+button:hover,.button:hover{filter:brightness(.96)}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8ab9ff;outline-offset:3px}
+label{font-size:12px;font-weight:760;display:block;margin-bottom:8px;color:#314e72}
+input{display:block;width:100%;padding:12px;border:1px solid #cbd9eb;border-radius:9px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.notice{background:#eff6ff;border-left:4px solid #2671c5;padding:13px 15px;border-radius:8px;font-size:12px;line-height:1.6;color:#385778}
+.notice.warning{background:#fff8e9;border-color:#bf7b16;color:#7a511b}.notice strong{color:inherit}
+ul{color:#475f7a;padding-left:22px;line-height:1.8;font-size:13px;margin:8px 0}
+.note{font-size:11px;color:#71849a;margin-top:10px}#message{font-size:12px;min-height:20px;margin-top:10px}#message.error{color:#ad2929}#message.success{color:#12654a}
+code{font-size:12px;color:#183d6d;background:#edf3fb;padding:3px 6px;border-radius:5px}
+@media(max-width:720px){.cards{grid-template-columns:1fr}.top{padding:18px}.card{padding:19px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">GLOBAL TECHNOLOGY <small>EDILIZIA · IMPIANTI · INFISSI</small></div>
+  <a class="back" href="../">← Torna al gestionale cantieri</a>
+</header>
+<main>
+ <div class="eyebrow">Area separata / Applicazione originale</div>
+ <h1>Gestionale Preventivi</h1>
+ <p class="intro">Il programma preventivi Global Technology già esistente rimane <strong>separato</strong> dal gestionale cantieri: in questo modo conserva la sua logica, i modelli PDF e l'archivio originale, senza modifiche ai dati.</p>
+ <div class="pill">Collegamento all'applicazione originale · Richiede il server Python dell'ufficio</div>
+ <section class="cards">
+  <div class="card">
+   <h2>Apri i Preventivi</h2>
+   <p>Se il programma è avviato sul tuo PC, premi il pulsante. Se lavori da un altro computer collegato alla stessa rete, indica l'indirizzo del PC che esegue il programma.</p>
+   <label for="serverUrl">Indirizzo del gestionale preventivi</label>
+   <input id="serverUrl" inputmode="url" autocomplete="url" value="http://127.0.0.1:8768/" spellcheck="false" aria-describedby="urlHelp">
+   <p id="urlHelp" class="note">Sul PC principale usa <code>http://127.0.0.1:8768/</code>. Dagli altri PC usa l'IP privato del PC principale, ad esempio <code>http://192.168.1.50:8768/</code> (solo se è il suo indirizzo effettivo).</p>
+   <div class="row"><button id="openServer" type="button">Apri il gestionale originale</button><button type="button" class="secondary" id="saveServer">Salva indirizzo</button></div>
+   <div id="message" role="status" aria-live="polite"></div>
+  </div>
+  <div class="card">
+   <h2>Funzioni del programma originale</h2>
+   <ul>
+    <li>Importazione PDF di offerte dei fornitori.</li>
+    <li>Posizioni, misure, quantità, ricarichi e condizioni economiche.</li>
+    <li>Ritaglio e gestione dei disegni dei serramenti.</li>
+    <li>Creazione preventivi PDF cliente con layout commerciale.</li>
+    <li>Archivio preventivi con ricerca, modifica e duplicazione.</li>
+    <li>Utenti e password gestiti nell'applicazione originale.</li>
+   </ul>
+   <div class="notice">Queste sono funzioni <strong>del programma originale</strong>, non una copia semplificata in questa pagina.</div>
+  </div>
+  <div class="card wide">
+   <h2>Come avviarlo in ufficio</h2>
+   <p>Il programma originale gira su Python, non su GitHub Pages. Sul PC dove è stato installato, avvia <code>AVVIA_GESTIONALE.bat</code> dalla cartella del repository privato. Poi torna qui e premi <strong>Apri il gestionale originale</strong>.</p>
+   <div class="notice warning"><strong>Da sapere prima dell'uso aziendale:</strong> il collegamento qui apre soltanto l'applicazione originale, se già attiva nella rete locale. Non pubblica il server su Internet, non sincronizza automaticamente preventivi e cantieri e non trasferisce dati o credenziali tra i due gestionali. Non esporre la porta 8768 direttamente su Internet: per l'accesso remoto serviranno HTTPS, autenticazione e un'infrastruttura adeguata.</div>
+  </div>
+ </section>
+ <p class="note" style="margin-top:24px">Il gestionale preventivi e il gestionale cantieri restano due applicazioni distinte. Nessun dato del repository privato è stato copiato su questo sito pubblico.</p>
+</main>
+<script>
+(function(){
+"use strict";
+var key='global-technology-preventivi-server-url',input=document.getElementById('serverUrl'),message=document.getElementById('message');
+try{var v=localStorage.getItem(key);if(v)input.value=v;}catch(e){}
+function urlValue(){
+ var str=input.value.trim(),u;
+ try{u=new URL(str);}catch(e){throw Error('Inserisci un indirizzo valido, ad esempio http://127.0.0.1:8768/.');}
+ if(u.protocol!=='http:'&&u.protocol!=='https:')throw Error('Sono ammessi solo indirizzi http e https.');
+ if(u.username||u.password||u.search||u.hash)throw Error('Non inserire credenziali o parametri nell’indirizzo.');
+ var host=u.hostname.toLowerCase(),parts=host.split('.'),ipv4=parts.length===4&&parts.every(function(p){return /^\d+$/.test(p)&&+p>=0&&+p<=255;});
+ var privateIp=ipv4&&(parts[0]==='10'||parts[0]==='127'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&+parts[1]>=16&&+parts[1]<=31));
+ if(u.protocol==='http:'&&!(privateIp||host==='localhost'||host.endsWith('.local')))throw Error('Per la rete locale inserisci un IP privato o un nome .local. Usa HTTPS per un eventuale server remoto.');
+ if(u.protocol==='http:'&&u.port&&u.port!=='8768')throw Error('Il programma originale usa la porta 8768.');
+ if(u.pathname!=='/'&&u.pathname!=='')throw Error('Inserisci solo l’indirizzo principale del server, senza percorsi.');
+ return u.href;
+}
+function status(text,error){message.textContent=text;message.className=error?'error':'success';}
+document.getElementById('saveServer').onclick=function(){
+ try{var url=urlValue();localStorage.setItem(key,url);status('Indirizzo salvato in questo browser.');}
+ catch(e){status(e.message,true);}
+};
+document.getElementById('openServer').onclick=function(){
+ try{var url=urlValue();try{localStorage.setItem(key,url);}catch(e){}
+   var a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove();
+   status('Apertura richiesta. Se il programma non compare, verifica che sia avviato sul PC indicato.');
+ }catch(e){status(e.message,true);}
+};
+})();
+</script>
+</body>
+</html>
