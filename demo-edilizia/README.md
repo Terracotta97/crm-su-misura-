@@ -83,13 +83,15 @@ Le funzioni di upload accettano PDF e fotografie (JPG, PNG, WEBP, HEIC/HEIF, GIF
 
 ## Preventivi integrati nel CRM — nuova sezione operativa della demo
 
+La schermata **Preventivi** ora riprende il flusso rapido del programma originale: **Nuovo preventivo in un clic**, dati cliente e posizioni modificabili direttamente nella pagina, **prezzi e totali aggiornati mentre compili**, salvataggio automatico e ricerca istantanea nell'archivio. I campi meno utilizzati (IVA speciale, condizioni, voci extra e ricarichi avanzati) restano espandibili. Non serve più aprire popup per ogni prezzo o misura.
+
 La voce **Preventivi** del menu non è più un collegamento ad un altro programma: contiene **archivio offerte, creazione, modifica e duplicazione dei preventivi, posizioni, sconti fornitore, ricarichi e prezzo obiettivo, voci extra a corpo o per pezzo, calcoli IVA, anteprima/stampa PDF semplificata, allegati PDF/foto e collegamento ai cantieri**. Un'offerta accettata può generare **un nuovo cantiere** con il valore contrattuale iniziale calcolato dall'imponibile, senza generare costi o registrazioni di spesa fittizie.
 
 I calcoli commerciali sono stati ricostruiti a partire dal gestionale originale: **netto fornitore = prezzo × (1 − sconto fornitore), moltiplicato per quantità; ricarico solo sulla fornitura netta; voci extra aggiunte separatamente**. Le modalità IVA disponibili sono: unica, ripartizione 22% forniture / 10% extra, quota 10% manuale e beni significativi. Le aliquote devono essere validate fiscalmente prima dell'utilizzo reale.
 
 È possibile importare **file JSON delle offerte già salvate** dal programma originale, purché estratti dall'archivio privato autorizzato. La demo conserva i dati nell'archivio e nel backup locale condiviso con Cantieri, ma **non legge automaticamente la cartella privata dati/** del PC e non è adatta a importare documentazione aziendale autentica.
 
-**Parti non ancora migrate dal programma Python originale:** lettura e riconoscimento automatico dei PDF D&V, Stollar/WinPro, PAIL e Silvelox; OCR delle scansioni; ritagli dei disegni tecnici originali; generazione del documento PDF professionale v2.x con copertina, loghi, profili e schede serramento identiche a quelle precedenti. Il pulsante di stampa attuale produce **un fac-simile dimostrativo**, non il preventivo PDF originale completo.
+**Parti non ancora migrate dal programma Python originale:** lettura e riconoscimento automatico dei PDF D&V, Stollar/WinPro, PAIL e Silvelox; OCR delle scansioni; ritagli dei disegni tecnici originali; generazione del documento PDF professionale v2.x con copertina, loghi, profili e schede serramento identiche a quelle precedenti. Il pulsante di stampa attuale produce **un fac-simile dimostrativo**, non il preventivo PDF originale completo. **Il vecchio programma partiva dal PDF del fornitore; questa funzione rapida non è ancora possibile nella demo statica, e servirà il motore Python privato.**
 
 Il codice e l'archivio del gestionale Python originale **non sono stati eliminati o modificati**: restano nel repository privato per completare la migrazione in modo sicuro. La precedente pagina di collegamento locale è soltanto un residuo tecnico, non è più la sezione Preventivi del menu.
 
