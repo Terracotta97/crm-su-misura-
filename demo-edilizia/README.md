@@ -22,7 +22,7 @@ La demo è composta da un solo file HTML autonomo, senza bisogno di installazion
 - **Scadenzario e fatture:** gestione centralizzata di fatture di materiali, artigiani, servizi e noleggi; scadenze future/scadute/pagate, acconti e pagamenti parziali, collegamento a costi già registrati per non contabilizzarli due volte, promemoria leasing e DDT senza scadenza associata.
 - **Contabilità per cantiere:** contratto, varianti, spese per categoria, margine provvisorio e pagamenti; fatture collegate a costi già registrati senza doppio conteggio.
 - **Documenti e allegati:** carica più PDF/foto per cantiere, giornata, fattura, noleggio e DDT creato. Archivio consultabile, con anteprima, download ed eliminazione, e filtro per cantiere.
-- **Preventivi:** vera pagina nel menu laterale della demo Global Technology, con indirizzo del server originale configurabile, pulsanti per salvarlo e aprire il gestionale Python, spiegazioni su funzioni disponibili e passaggi per l'accesso remoto sicuro. Il codice privato e i dati originali restano separati.
+- **Preventivi:** archivio offerte e editor realmente integrati nel menu del CRM: clienti, posizioni, prezzi, quantità, sconti fornitore, ricarichi, extra, IVA, duplicazione, stampa semplificata e collegamento a cantieri accettati. L'importazione automatica PDF e il layout originale Python restano da migrare.
 - **Leasing e noleggi:** contratti con ditta, mezzo, cantiere collegato, canone, periodicità, date, prossima scadenza, rata pagata e storico dei costi. Le scadenze future non generano costi automatici.
 - **Bolle / DDT da creare:** nuovo menu per redigere documenti dimostrativi con progressivo annuale, destinatario, cantiere, causale, trasporto e più righe materiale. Anteprima e stampa / salva in PDF dal browser, con dicitura fac-simile.
 - **Dimostrazione funzionante:** le registrazioni rimangono nella memoria del browser (localStorage); eventuali PDF/foto rimangono in IndexedDB, se disponibile.
@@ -81,19 +81,23 @@ Le funzioni di upload accettano PDF e fotografie (JPG, PNG, WEBP, HEIC/HEIF, GIF
 
 **Non usare il prototipo per documenti e dati aziendali autentici.** Per avviarlo davvero servono login e ruoli, server, database condiviso, Cloudflare R2 privato per gli allegati, autorizzazioni per cantiere, backup verificabili e audit. Il vecchio UNICA CRM va mantenuto separato.
 
-## Area Preventivi originale — applicazione distinta
+## Preventivi integrati nel CRM — nuova sezione operativa della demo
 
-La voce **Preventivi** è una **pagina interna del menu**, non un link che apre subito un'altra scheda. Contiene un pannello con i pulsanti **Salva indirizzo** e **Apri gestionale originale**. Il programma preventivi completo è nel repository **privato** originale: il pulsante apre tale programma solo quando il server Python è già in esecuzione e raggiungibile. Questo non è una seconda implementazione del motore preventivi.
+La voce **Preventivi** del menu non è più un collegamento ad un altro programma: contiene **archivio offerte, creazione, modifica e duplicazione dei preventivi, posizioni, sconti fornitore, ricarichi e prezzo obiettivo, voci extra a corpo o per pezzo, calcoli IVA, anteprima/stampa PDF semplificata, allegati PDF/foto e collegamento ai cantieri**. Un'offerta accettata può generare **un nuovo cantiere** con il valore contrattuale iniziale calcolato dall'imponibile, senza generare costi o registrazioni di spesa fittizie.
 
-Il server originale esegue Python e richiede le sue dipendenze e il suo archivio `dati/` sul PC dell'ufficio. Per avviarlo si usa `AVVIA_GESTIONALE.bat`. Il collegamento predefinito `http://127.0.0.1:8768/` funziona soltanto dal PC che ospita il server; dagli altri PC della stessa rete si usa l'indirizzo IP privato reale del PC dell'ufficio. Il modulo salva l'indirizzo scelto **solo nel browser locale**. La precedente pagina autonoma `demo-edilizia/preventivi/index.html` rimane disponibile come accesso alternativo.
+I calcoli commerciali sono stati ricostruiti a partire dal gestionale originale: **netto fornitore = prezzo × (1 − sconto fornitore), moltiplicato per quantità; ricarico solo sulla fornitura netta; voci extra aggiunte separatamente**. Le modalità IVA disponibili sono: unica, ripartizione 22% forniture / 10% extra, quota 10% manuale e beni significativi. Le aliquote devono essere validate fiscalmente prima dell'utilizzo reale.
 
-Le funzioni originali (import PDF dei fornitori, posizioni, prezzi, ritagli disegni, impaginazione PDF cliente e archivio preventivi) **non sono state ridotte né modificate**. Al momento **non esiste sincronizzazione automatica** fra preventivi e cantieri e **non esiste accesso remoto protetto**. Non pubblicare il server Python su Internet senza un progetto specifico di migrazione con HTTPS e autenticazione. Il codice privato non è stato copiato nel repository pubblico del dimostrativo.
+È possibile importare **file JSON delle offerte già salvate** dal programma originale, purché estratti dall'archivio privato autorizzato. La demo conserva i dati nell'archivio e nel backup locale condiviso con Cantieri, ma **non legge automaticamente la cartella privata dati/** del PC e non è adatta a importare documentazione aziendale autentica.
 
-## Percorso verso l'accesso online ai preventivi originali
+**Parti non ancora migrate dal programma Python originale:** lettura e riconoscimento automatico dei PDF D&V, Stollar/WinPro, PAIL e Silvelox; OCR delle scansioni; ritagli dei disegni tecnici originali; generazione del documento PDF professionale v2.x con copertina, loghi, profili e schede serramento identiche a quelle precedenti. Il pulsante di stampa attuale produce **un fac-simile dimostrativo**, non il preventivo PDF originale completo.
+
+Il codice e l'archivio del gestionale Python originale **non sono stati eliminati o modificati**: restano nel repository privato per completare la migrazione in modo sicuro. La precedente pagina di collegamento locale è soltanto un residuo tecnico, non è più la sezione Preventivi del menu.
+
+## Percorso verso il programma unico online in produzione
 
 1. Fare una copia completa e verificata della directory `dati/` del gestionale preventivi originale, conservando file, archivio, account e impostazioni. Non copiare né pubblicare questi dati nel repository GitHub pubblico della demo.
 2. Verificare su PC Windows in ufficio che `AVVIA_GESTIONALE.bat` avvii il programma Python e che i preventivi PDF possano ancora essere importati, modificati, generati e consultati.
-3. Per un primo accesso remoto **privato**, predisporre un PC dell'ufficio sempre acceso e usare un tunnel protetto (es. Cloudflare Tunnel **con Cloudflare Access** e utenti esplicitamente autorizzati), senza aprire la porta 8768 del router. Prima dell'uso su Internet va verificata e irrobustita la sicurezza del backend originale.
-4. Usare nella pagina Preventivi il nome HTTPS assegnato al servizio protetto. L'accesso pubblico da GitHub Pages rimane distinto dall'autenticazione e dai dati preventivi.
-5. Eseguire prove con titolare e ufficio: utenti, importazione PDF, elaborazioni, ritaglio immagini, ricerca preventivi, PDF cliente, backup, recupero e comportamento simultaneo.
-6. Per l'uso aziendale stabile, pianificare migrazione su server persistente o applicazione ospitata, login e ruoli, HTTPS, monitoraggio, backup automatici e recupero verificato. GitHub Pages da solo non esegue Python.
+3. Creare un backend centralizzato unico per CRM e preventivi con autenticazione, permessi, database condiviso e file protetti, mantenendo gli originali privati.
+4. Migrare nel backend le elaborazioni PyMuPDF/OCR, i disegni e la generazione PDF professionale originale, esponendole come funzioni della voce Preventivi dello stesso CRM.
+5. Eseguire prove con titolare e ufficio: accessi unificati, import PDF, elaborazioni, disegni, preventivi, cantieri, backup, recupero e modifiche simultanee.
+6. Pubblicare il programma unico dietro HTTPS con archivio documentale protetto, backup automatici e ripristino verificato. GitHub Pages da solo non esegue il Python necessario per i PDF originali.
