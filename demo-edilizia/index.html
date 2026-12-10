@@ -142,6 +142,12 @@
 .attachment-table .actions{gap:6px;flex-wrap:wrap}
 .file-note{padding:12px 14px;border:1px solid #cfe0f8;background:#eff5ff;color:#365b83;border-radius:10px;font-size:12px;line-height:1.55}
 
+
+/* Modulo preventivi originale: accesso distinto, senza copiare backend privato */
+.nav .nav-extra{border:0;background:#f0f6ff1a;text-align:left;color:#eef4ff;border-radius:10px;padding:12px 14px;display:flex;gap:12px;align-items:center;font-weight:650;font-size:13px;text-decoration:none}
+.nav .nav-extra:hover,.nav .nav-extra:focus-visible{background:#1b56a0;color:white}
+.nav .nav-extra .glyph{width:23px;text-align:center;font-size:17px}
+.nav .nav-extra .newtab{margin-left:auto;font-size:12px;opacity:.8}
 </style>
 </head>
 <body>
@@ -159,6 +165,7 @@
     <button data-nav="leasing"><span class="glyph">▰</span> Leasing e noleggi</button>
     <button data-nav="documenti"><span class="glyph">▧</span> Documenti ricevuti</button>
     <button data-nav="bolle"><span class="glyph">≡</span> Bolle / DDT da creare</button>
+    <a class="nav-extra" href="./preventivi/" target="_blank" rel="noopener noreferrer" aria-label="Apri area preventivi originale in una nuova scheda"><span class="glyph">▣</span> Preventivi <span class="newtab" aria-hidden="true">↗</span></a>
   </nav></div>
   <div class="side-bottom"><strong>GLOBAL TECHNOLOGY · DEMO</strong>Dati inventati · Nessuna fatturazione reale<br>Il prototipo non è il prodotto definitivo.</div>
 </aside>
