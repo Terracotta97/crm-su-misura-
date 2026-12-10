@@ -54,5 +54,6 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts --prefix demo-edilizia jsdom@26 fake-indexeddb@6
           node demo-edilizia/test-demo.cjs
           node demo-edilizia/test-attachments.cjs
+          node demo-edilizia/test-preventivi.cjs
       - name: Controlla i file del dimostrativo
-        run: test -s demo-edilizia/index.html && test -s demo-edilizia/README.md
+        run: test -s demo-edilizia/index.html && test -s demo-edilizia/README.md && test -s demo-edilizia/preventivi/index.html
