@@ -44,7 +44,7 @@ function fmt(x){return Number(x.toFixed(2));}
   quick('vat_mode','auto_addons');
   assert.match(d.querySelector('[data-gtq-save-indicator]').textContent,/Salvato automaticamente/);
   let q=data().quotes[0];assert.ok(q);assert.equal(q.number,'GT-2026-001');
-  assert.match(d.getElementById('content').textContent,/Fornitura infissi Villa Rossi/);
+  assert.equal(d.querySelector('[data-qhead="name"]').value,'Fornitura infissi Villa Rossi');
 
   click('[data-qaction=quick-pos]');
   assert.equal(d.getElementById('modalForm'),null,'La posizione rapida non deve aprire un popup');
