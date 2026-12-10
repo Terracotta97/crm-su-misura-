@@ -22,6 +22,7 @@ La demo è composta da un solo file HTML autonomo, senza bisogno di installazion
 - **Scadenzario e fatture:** gestione centralizzata di fatture di materiali, artigiani, servizi e noleggi; scadenze future/scadute/pagate, acconti e pagamenti parziali, collegamento a costi già registrati per non contabilizzarli due volte, promemoria leasing e DDT senza scadenza associata.
 - **Contabilità per cantiere:** contratto, varianti, spese per categoria, margine provvisorio e pagamenti; fatture collegate a costi già registrati senza doppio conteggio.
 - **Documenti e allegati:** carica più PDF/foto per cantiere, giornata, fattura, noleggio e DDT creato. Archivio consultabile, con anteprima, download ed eliminazione, e filtro per cantiere.
+- **Preventivi originali:** nuova voce in menu che apre uno spazio separato per accedere al programma preventivi Global Technology esistente, senza copiarne il codice privato. Richiede il server Python originale in esecuzione sul PC dell'ufficio e permette di ricordare il suo indirizzo di rete locale.
 - **Leasing e noleggi:** contratti con ditta, mezzo, cantiere collegato, canone, periodicità, date, prossima scadenza, rata pagata e storico dei costi. Le scadenze future non generano costi automatici.
 - **Bolle / DDT da creare:** nuovo menu per redigere documenti dimostrativi con progressivo annuale, destinatario, cantiere, causale, trasporto e più righe materiale. Anteprima e stampa / salva in PDF dal browser, con dicitura fac-simile.
 - **Dimostrazione funzionante:** le registrazioni rimangono nella memoria del browser (localStorage); eventuali PDF/foto rimangono in IndexedDB, se disponibile.
@@ -79,3 +80,11 @@ I file vengono memorizzati soltanto nell'IndexedDB del browser con i metadati co
 Le funzioni di upload accettano PDF e fotografie (JPG, PNG, WEBP, HEIC/HEIF, GIF), fino a 15 MB per file. Le anteprime HEIC dipendono dal browser; il download del file originale resta disponibile. Il backup include gli allegati fino a 28 MB totali. Se un file manca o il backup supera tale limite, il sistema **non esporta un archivio incompleto senza avvertire**.
 
 **Non usare il prototipo per documenti e dati aziendali autentici.** Per avviarlo davvero servono login e ruoli, server, database condiviso, Cloudflare R2 privato per gli allegati, autorizzazioni per cantiere, backup verificabili e audit. Il vecchio UNICA CRM va mantenuto separato.
+
+## Area Preventivi originale — applicazione distinta
+
+La nuova voce **Preventivi ↗** del menu apre `demo-edilizia/preventivi/index.html`, una pagina autonoma per accedere **al gestionale preventivi già esistente**, che vive nel repository **privato** originale. Questo è un **collegamento operativo al server locale**, non una seconda implementazione del motore preventivi.
+
+Il server originale esegue Python e richiede le sue dipendenze e il suo archivio `dati/` sul PC dell'ufficio. Per avviarlo si usa `AVVIA_GESTIONALE.bat`. Il collegamento predefinito `http://127.0.0.1:8768/` funziona soltanto dal PC che ospita il server; dagli altri PC della stessa rete si usa l'indirizzo IP privato reale del PC dell'ufficio. Il modulo salva l'indirizzo scelto **solo nel browser locale**.
+
+Le funzioni originali (import PDF dei fornitori, posizioni, prezzi, ritagli disegni, impaginazione PDF cliente e archivio preventivi) **non sono state ridotte né modificate**. Al momento **non esiste sincronizzazione automatica** fra preventivi e cantieri e **non esiste accesso remoto protetto**. Non pubblicare il server Python su Internet senza un progetto specifico di migrazione con HTTPS e autenticazione. Il codice privato non è stato copiato nel repository pubblico del dimostrativo.
