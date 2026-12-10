@@ -118,11 +118,11 @@ function headerForm(id){
  C.f('Oggetto','name','text',q?q.name:'','required maxlength="160"')+
  C.f('Cliente','client','text',q?q.client:'','required maxlength="160"')+
  '<div class="form-row">'+C.selectField('Stato','status',[['bozza','Bozza'],['inviato','Inviato'],['accettato','Accettato'],['rifiutato','Rifiutato']],q?q.status:'bozza')+
- C.selectField('Cantiere','siteId',[['','Non collegato']].concat(C.siteOpts()),q?q.siteId||'')+'</div>'+
+ C.selectField('Cantiere','siteId',[['','Non collegato']].concat(C.siteOpts()),q?(q.siteId||''):'')+'</div>'+
  C.selectField('Modalità IVA','vat_mode',[['auto_addons','Forniture 22% + extra 10%'],['standard','Aliquota unica'],['manual10','22% fornitura + base 10% manuale'],['mixed','Beni significativi']],q?q.vat_mode:'auto_addons')+
  '<div class="form-row">'+C.f('IVA unica (%)','vat','number',q?q.vat:22,'min="0" max="100" step="0.01"')+
- C.f('Base 10% manuale (€)','manual_10_base','number',q?q.manual_10_base||0,'min="0" step="0.01"')+
- C.f('Beni significativi (€)','significant_goods_value','number',q?q.significant_goods_value||0,'min="0" step="0.01"')+'</div>'+
+ C.f('Base 10% manuale (€)','manual_10_base','number',q?(q.manual_10_base||0):0,'min="0" step="0.01"')+
+ C.f('Beni significativi (€)','significant_goods_value','number',q?(q.significant_goods_value||0):0,'min="0" step="0.01"')+'</div>'+
  '<p class="tiny muted">Le aliquote devono essere verificate dal consulente fiscale.</p>'+
  '<div class="formgroup"><label for="qnotes">Note / condizioni</label><textarea class="field wide" id="qnotes" name="notes" rows="2">'+esc(q?q.notes||'':'')+'</textarea></div>';
  C.modal(q?'Modifica offerta':'Nuovo preventivo',body,d=>{
