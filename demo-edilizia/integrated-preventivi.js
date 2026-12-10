@@ -49,10 +49,53 @@ function ready(q){
  }
  let t=vat(q);if(t.error)throw Error(t.error);return t;
 }
+
+let search='';
+function qInput(label,field,value,type='text',extra=''){
+ return '<label class="gtq-field"><span>'+esc(label)+'</span><input data-qhead="'+esc(field)+'" type="'+type+'" value="'+esc(value==null?'':value)+'" '+extra+'></label>';
+}
+function qSelect(label,field,selected,options){
+ return '<label class="gtq-field"><span>'+esc(label)+'</span><select data-qhead="'+esc(field)+'">'+options.map(x=>'<option value="'+esc(x[0])+'" '+(String(selected)===String(x[0])?'selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select></label>';
+}
+function pInput(label,index,field,value,type='text',extra=''){
+ return '<label class="gtq-field"><span>'+esc(label)+'</span><input data-qpos="'+index+'" data-qkey="'+field+'" type="'+type+'" value="'+esc(value==null?'':value)+'" '+extra+'></label>';
+}
+function pSelect(label,index,field,selected,options){
+ return '<label class="gtq-field"><span>'+esc(label)+'</span><select data-qpos="'+index+'" data-qkey="'+field+'">'+options.map(x=>'<option value="'+esc(x[0])+'" '+(String(selected)===String(x[0])?'selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select></label>';
+}
+function quickCreate(){
+ let today=C.localDate(new Date());
+ let q={id:C.uid(),client:'',name:'',number:'',date:today,updated:new Date().toISOString(),
+ status:'bozza',siteId:'',vat_mode:'standard',vat:'22',notes:'',positions:[],created:new Date().toISOString()};
+ data().quotes.push(q);C.save();current=q.id;C.go('preventivi');C.notify('✓ Nuova bozza creata. Scrivi direttamente nei campi: si salva da sola.');
+}
+function quickPosition(){
+ let q=get(current);if(!q)return;
+ q.positions.push({id:C.uid(),supplier:'D&V',index:String(q.positions.length+1),description:'',width:'',height:'',
+  quantity:'1',cost:'',supplier_discount:'0',pricing_mode:'percent',markup:'30',markup_eur:'0',target_price:'0',
+  variables:[],technical_description:''});
+ q.updated=new Date().toISOString();C.save();C.render();
+ let fields=document.querySelectorAll('.gtq-inline-pos');let last=fields[fields.length-1];
+ if(last){let input=last.querySelector('[data-qkey="description"]');if(input)input.focus();}
+}
+function refreshQuickTotals(){
+ let q=get(current);if(!q)return;
+ let t=vat(q);
+ document.querySelectorAll('.gtq-inline-pos').forEach((el,i)=>{
+  if(!q.positions[i])return;
+  let amountEl=el.querySelector('.gtq-position-value');
+  if(amountEl)amountEl.textContent=euro(price(q.positions[i]).total);
+ });
+ let el=document.querySelector('[data-gtq-taxable]');if(el)el.textContent=t.error?'IVA da verificare':euro(t.subtotal);
+ el=document.querySelector('[data-gtq-vat]');if(el)el.textContent=t.error?'—':euro(t.vat);
+ el=document.querySelector('[data-gtq-total]');if(el)el.textContent=t.error?'—':euro(t.gross);
+ el=document.querySelector('[data-gtq-save-indicator]');if(el)el.textContent='✓ Salvato automaticamente';
+}
+
 function stateLabel(s){return {bozza:'Bozza',inviato:'Inviato',accettato:'Accettato',rifiutato:'Rifiutato'}[s]||'Bozza';}
 function row(q){
  let t=vat(q),site=C.getSite(q.siteId);
- return '<div class="gtq-row"><div><button class="link strong" data-qopen="'+esc(q.id)+'">'+esc(q.name||'Preventivo')+'</button>'+
+ return '<div class="gtq-row" data-quote-search="'+esc([q.name,q.client,q.number].join(' ').toLocaleLowerCase('it'))+'"><div><button class="link strong" data-qopen="'+esc(q.id)+'">'+esc(q.name||'Preventivo')+'</button>'+
  '<div class="tiny muted">'+esc(q.client||'Cliente')+' · '+esc(q.number||'Senza numero')+'</div></div>'+
  '<div class="small">'+esc(q.date||'—')+'</div><div class="small">'+esc(site?site.name:'Non collegato')+'</div>'+
  '<span class="pill '+(q.status==='accettato'?'done':'')+'">'+stateLabel(q.status)+'</span>'+
@@ -60,55 +103,95 @@ function row(q){
  '<div class="gtq-actions"><button class="btn primary small" data-qopen="'+esc(q.id)+'">Apri</button><button class="btn small" data-qcopy="'+esc(q.id)+'">Duplica</button></div></div>';
 }
 function list(){
- let all=data().quotes,items=all.filter(q=>filter==='tutti'||q.status===filter).slice().sort((a,b)=>(b.updated||b.date||'').localeCompare(a.updated||a.date||''));
+ let all=data().quotes,items=all.filter(q=>(filter==='tutti'||q.status===filter)&&(!search||[q.name,q.client,q.number].join(' ').toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it')))).slice().sort((a,b)=>(b.updated||b.date||'').localeCompare(a.updated||a.date||''));
  let accepted=all.filter(q=>q.status==='accettato');
  return C.header('Preventivi','Offerte e posizioni nel medesimo CRM, collegate ai cantieri.',
- '<button class="btn primary" data-qaction="new">＋ Nuovo preventivo</button><button class="btn" data-qaction="import">Importa offerte JSON</button>')+
- '<div class="gtq-info"><b>Gestione integrata:</b> offerte, cantieri, documenti e backup nello stesso programma. L’importazione specialistica dei PDF fornitori, l’OCR e il layout tecnico originale richiedono ancora la migrazione del backend Python.</div>'+
+ '<button class="btn primary" data-qaction="quick-new">＋ Nuovo preventivo</button><button class="btn" data-qaction="import">Importa offerte JSON</button>')+
+ '<p class="gtq-compact-note">Crea un preventivo e modifica tutto nella stessa schermata, con salvataggio automatico. I PDF fornitori si possono allegare ma non vengono ancora letti automaticamente.</p>'+
  '<div class="cards">'+C.stat('Preventivi',all.length,'Offerte in archivio')+
  C.stat('Accettati',accepted.length,'Pronti per i cantieri')+
  C.stat('Imponibile accettato',euro(accepted.reduce((n,q)=>n+(vat(q).subtotal||0),0)),'Non è un incasso')+
  C.stat('Collegati ai cantieri',all.filter(q=>!!q.siteId).length,'Collegamento diretto')+'</div>'+
  '<div class="filterbar">'+[['tutti','Tutti'],['bozza','Bozze'],['inviato','Inviati'],['accettato','Accettati'],['rifiutato','Rifiutati']].map(x=>
  '<button class="filter '+(filter===x[0]?'active':'')+'" data-qfilter="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+
- '<section class="panel"><div class="panel-head"><h2>Archivio preventivi</h2><span class="tiny muted">'+items.length+' offerte</span></div>'+
+ '<section class="panel"><div class="panel-head"><h2>Archivio preventivi</h2><span class="tiny muted">'+items.length+' offerte</span></div>'+'<label class="gtq-search-label" for="gtq-search">Cerca cliente, numero o oggetto</label><input id="gtq-search" class="gtq-search" type="search" placeholder="Cerca preventivo..." value="'+esc(search)+'">'+
  '<div class="gtq-row gtq-head"><span>Offerta / cliente</span><span>Data</span><span>Cantiere</span><span>Stato</span><span>Totale</span><span>Azioni</span></div>'+
  (items.map(row).join('')||'<div class="empty-state">Non ci sono ancora preventivi. Crea un’offerta oppure importa un JSON dall’archivio originale.</div>')+'</section>'+
- '<div class="gtq-info">I preventivi originali salvati nella cartella privata <b>dati/</b> del PC non sono presenti nel repository GitHub e non vengono copiati automaticamente. Usa soltanto dati fittizi nella demo pubblica.</div>';
+ '<p class="gtq-compact-note">I preventivi originali del PC non vengono importati automaticamente. Non usare dati aziendali reali nella demo pubblica.</p>';
 }
 function posRow(p,i){
  let t=price(p);
- return '<div class="gtq-position"><div><div class="tiny muted">POSIZIONE '+(i+1)+' · '+esc(p.supplier||'Fornitore')+'</div>'+
- '<h3>'+esc(p.custom_name||p.description||'Articolo')+'</h3><p class="tiny muted">Quantità '+Math.max(1,Math.trunc(amount(p.quantity))||1)+
- (p.width&&p.height?' · '+esc(p.width)+' × '+esc(p.height)+' mm':'')+'</p></div>'+
- '<div class="money strong">'+euro(t.total)+'<div class="tiny muted">Extra: '+euro(t.extras)+'</div></div>'+
- '<div class="gtq-actions"><button class="btn small" data-qposition="'+i+'">Modifica</button>'+
+ let extras=(p.variables||[]).slice(0,3);
+ return '<article class="gtq-inline-pos" data-qindex="'+i+'">'+
+ '<div class="gtq-inline-heading"><strong>Posizione '+(i+1)+'</strong><span class="gtq-position-value">'+euro(t.total)+'</span>'+
+ '<div class="gtq-actions"><button class="btn small" data-qposition="'+i+'">Dettagli</button>'+
  '<button class="btn small" data-qduppos="'+i+'">Duplica</button>'+
- '<button class="btn small warn" data-qdelpos="'+i+'">Elimina</button></div></div>';
+ '<button class="btn small warn" data-qdelpos="'+i+'">Elimina</button></div></div>'+
+ '<div class="gtq-inline-fields">'+
+ pSelect('Fornitore',i,'supplier',p.supplier||'D&V',[['D&V','D&V'],['Stollar','Stollar'],['PAIL','PAIL'],['Silvelox','Silvelox'],['Altro','Altro']])+
+ pInput('Descrizione serramento / lavoro',i,'description',p.description||p.custom_name||'','text','class="gtq-wide-field" placeholder="Es. finestra scorrevole"')+
+ pInput('Larghezza mm',i,'width',p.width||'','number','min="0"')+
+ pInput('Altezza mm',i,'height',p.height||'','number','min="0"')+
+ pInput('Quantità',i,'quantity',p.quantity||1,'number','min="1" step="1"')+
+ pInput('Prezzo fornitore €',i,'cost',p.cost||'','number','min="0" step="0.01"')+
+ pInput('Sconto %',i,'supplier_discount',p.supplier_discount||'0','number','min="0" max="100" step="0.01"')+
+ pSelect('Metodo prezzo',i,'pricing_mode',p.pricing_mode||'percent',[['percent','Ricarico %'],['fixed','Ricarico fisso €'],['target','Prezzo finale €']])+
+ pInput('Ricarico %',i,'markup',p.markup==null?'30':p.markup,'number','step="0.01"')+
+ '</div>'+
+ '<details class="gtq-extras"><summary>Posa, extra e prezzi avanzati</summary><div class="gtq-inline-fields">'+
+ pInput('Ricarico fisso €',i,'markup_eur',p.markup_eur||'0','number','step="0.01"')+
+ pInput('Prezzo finale €',i,'target_price',p.target_price||'0','number','min="0" step="0.01"')+
+ [0,1,2].map(j=>{
+ let x=extras[j]||{};
+ return pInput('Extra '+(j+1)+' · descrizione',i,'extra_desc_'+j,x.name||x.description||'')+
+ pInput('Extra '+(j+1)+' · importo €',i,'extra_amount_'+j,x.amount||'0','number','min="0" step="0.01"')+
+ pSelect('Extra '+(j+1)+' · conteggio',i,'extra_mode_'+j,x.mode||'total',[['total','Totale posizione'],['each','Per unità']]);
+ }).join('')+'</div>'+
+ '<label class="gtq-field"><span>Note tecniche</span><textarea rows="2" data-qpos="'+i+'" data-qkey="technical_description">'+esc(p.technical_description||'')+'</textarea></label>'+
+ '</details></article>';
 }
+
 function detail(){
  let q=get(current);if(!q){current=null;return list();}
  let tax=vat(q),site=C.getSite(q.siteId);
- return C.header('Preventivo · '+esc(q.number||q.name),esc(q.name||'Offerta')+' · '+esc(q.client||'Cliente')+' · '+stateLabel(q.status),
- '<button class="btn" data-qaction="back">← Archivio</button><button class="btn" data-qaction="edit">Modifica dati</button>'+
- '<button class="btn primary" data-qaction="preview">Anteprima / PDF</button>')+
- '<div class="gtq-info">Questa è una sezione interna del CRM: puoi registrare le offerte, calcolare prezzi e IVA, allegare PDF e collegarle ai cantieri. <b>La stampa è un fac-simile semplificato, non il PDF tecnico originale.</b></div>'+
- '<div class="cards">'+C.stat('Imponibile',tax.error?'Verifica IVA':euro(tax.subtotal),'Importo di vendita')+
- C.stat('IVA',tax.error?'Verifica IVA':euro(tax.vat),esc(q.vat_mode||'auto_addons'))+
- C.stat('Totale offerta',tax.error?'Verifica IVA':euro(tax.gross),'IVA inclusa')+
- C.stat('Posizioni',q.positions.length,'Articoli e serramenti')+'</div>'+
+ let siteItems=[['','Non collegato']].concat(data().sites.map(x=>[x.id,x.name]));
+ return C.header('Preventivi · compilazione rapida','Modifica cliente, prezzi e posizioni direttamente qui. Ogni modifica viene salvata in automatico.',
+ '<button class="btn" data-qaction="back">← Archivio</button><button class="btn" data-qaction="save">Salva</button>'+
+ '<button class="btn primary" data-qaction="preview">Genera PDF</button>')+
+ '<section class="panel gtq-quick"><div class="panel-head"><h2>Dati cliente e offerta</h2><span class="gtq-autosave" data-gtq-save-indicator>✓ Salvataggio automatico</span></div>'+
+ '<div class="gtq-inline-head">'+
+ qInput('Cliente','client',q.client||'','text','placeholder="Nome o ragione sociale"')+
+ qInput('Oggetto lavori','name',q.name||'','text','placeholder="Es. fornitura e posa infissi"')+
+ qInput('Numero offerta','number',q.number||'','text','placeholder="Es. GT-001"')+
+ qInput('Data','date',q.date||C.localDate(new Date()),'date')+
+ qSelect('Stato offerta','status',q.status||'bozza',[['bozza','Bozza'],['inviato','Inviata'],['accettato','Accettata'],['rifiutato','Rifiutata']])+
+ qSelect('Cantiere','siteId',q.siteId||'',siteItems)+
+ '</div>'+
+ '<details class="gtq-extras"><summary>IVA, condizioni e note</summary><div class="gtq-inline-fields">'+
+ qSelect('Modalità IVA','vat_mode',q.vat_mode||'auto_addons',[
+ ['standard','Aliquota unica'],['auto_addons','22% fornitura / 10% extra'],['manual10','22% + base 10% manuale'],['mixed','Beni significativi']])+
+ qInput('IVA unica %','vat',q.vat==null?'22':q.vat,'number','step="0.01" min="0" max="100"')+
+ qInput('Base 10% €','manual_10_base',q.manual_10_base||'0','number','step="0.01" min="0"')+
+ qInput('Beni significativi €','significant_goods_value',q.significant_goods_value||'0','number','step="0.01" min="0"')+
+ '</div><label class="gtq-field"><span>Note / condizioni</span><textarea rows="2" data-qhead="notes">'+esc(q.notes||'')+'</textarea></label>'+
+ '<p class="tiny muted">La corretta applicazione dell’IVA va verificata in fase di utilizzo fiscale.</p></details></section>'+
+ '<div class="gtq-summary"><div><span>Imponibile</span><strong data-gtq-taxable>'+(tax.error?'Verifica IVA':euro(tax.subtotal))+'</strong></div>'+
+ '<div><span>IVA</span><strong data-gtq-vat>'+(tax.error?'—':euro(tax.vat))+'</strong></div>'+
+ '<div><span>Totale offerta</span><strong data-gtq-total>'+(tax.error?'—':euro(tax.gross))+'</strong></div></div>'+
  (tax.error?'<div class="gtq-warning">'+esc(tax.error)+'</div>':'')+
- '<section class="panel"><div class="panel-head"><h2>Posizioni dell’offerta</h2><button class="btn primary" data-qaction="add-pos">＋ Aggiungi posizione</button></div>'+
- (q.positions.map(posRow).join('')||'<div class="empty-state">Aggiungi almeno una posizione con fornitore, quantità e prezzo.</div>')+'</section>'+
- '<div class="gtq-grid"><section class="gtq-box"><h2>Cantiere associato</h2><p>'+esc(site?site.name:'Nessun cantiere collegato')+'</p>'+
- '<div class="gtq-actions"><button class="btn small" data-qaction="edit">Collega / modifica</button>'+
- (q.status==='accettato'&&!q.siteId?'<button class="btn primary small" data-qaction="create-site">Crea cantiere da preventivo</button>':'')+'</div>'+
- '<p class="tiny muted">L’importo contrattuale è copiato soltanto su conferma. Nessuna spesa automatica.</p></section>'+
- '<section class="gtq-box"><h2>PDF fornitori e documenti</h2><p>Allega file originali all’offerta.</p>'+C.attachmentActions('quote',q.id)+
- '<div class="gtq-actions"><button class="btn small" data-qaction="export">↓ Esporta JSON</button>'+
- '<button class="btn small" data-qaction="copy">Duplica</button>'+
+ '<section class="panel"><div class="panel-head"><h2>Posizioni e prezzi</h2><button class="btn primary" data-qaction="quick-pos">＋ Aggiungi posizione</button></div>'+
+ '<p class="tiny muted">Come nel programma precedente: modifica direttamente prezzi, sconti e ricarichi senza aprire finestre.</p>'+
+ (q.positions.map(posRow).join('')||'<div class="empty-state">Premi «Aggiungi posizione» per inserire una finestra, un serramento o una lavorazione.</div>')+
+ '<div class="gtq-summary-mini">Totale offerta: <strong data-gtq-total>'+(tax.error?'—':euro(tax.gross))+'</strong></div></section>'+
+ '<div class="gtq-grid"><section class="gtq-box"><h2>PDF fornitori e allegati</h2>'+
+ '<p>Carica il PDF di partenza e le fotografie. In questa versione restano allegati: il riconoscimento automatico del contenuto non è ancora pronto.</p>'+
+ C.attachmentActions('quote',q.id)+'</section>'+
+ '<section class="gtq-box"><h2>Da offerta a cantiere</h2><p>'+esc(site?site.name:'Non collegato a un cantiere')+'</p>'+
+ '<div class="gtq-actions">'+(q.status==='accettato'&&!q.siteId?'<button class="btn primary small" data-qaction="create-site">Crea cantiere da preventivo</button>':'')+
+ '<button class="btn small" data-qaction="copy">Duplica preventivo</button>'+
+ '<button class="btn small" data-qaction="export">Esporta JSON</button>'+
  '<button class="btn small warn" data-qaction="delete">Elimina</button></div></section></div>'+
- '<div class="gtq-warning">Import automatico PDF D&V, Stollar, PAIL, Silvelox, ritaglio disegni e impaginazione originale: ancora da portare dal motore Python.</div>';
+ '<p class="gtq-compact-note">PDF cliente: fac-simile dimostrativo. La lettura automatica dei PDF fornitori e i disegni tecnici originali richiedono ancora l’integrazione Python.</p>';
 }
 function render(){return current?detail():list();}
 function headerForm(id){
@@ -247,6 +330,45 @@ function preview(){
  document.getElementById('gtqCancel').onclick=C.closeModal;
  document.getElementById('gtqPrint').onclick=()=>window.print();
 }
+
+function inlineChange(el){
+ let q=get(current);if(!q)return;
+ if(el.dataset.qhead!==undefined){
+  const key=el.dataset.qhead;
+  if(!['client','name','number','date','status','siteId','vat_mode','vat','manual_10_base','significant_goods_value','notes'].includes(key))return;
+  q[key]=el.value;
+  if(key==='siteId')data().attachments.forEach(a=>{if(a.ownerType==='quote'&&a.ownerId===q.id)a.siteId=q.siteId||'';});
+ }else if(el.dataset.qpos!==undefined){
+  const idx=Number(el.dataset.qpos),p=q.positions[idx],key=el.dataset.qkey;
+  if(!p||!key)return;
+  if(key.startsWith('extra_')){
+   let match=/^extra_(desc|amount|mode)_(\d)$/.exec(key);if(!match)return;
+   let j=Number(match[2]);if(!Array.isArray(p.variables))p.variables=[];
+   while(p.variables.length<=j)p.variables.push({name:'',amount:'0',mode:'total'});
+   const field={desc:'name',amount:'amount',mode:'mode'}[match[1]];
+   p.variables[j][field]=el.value;
+  }else if(['supplier','description','width','height','quantity','cost','supplier_discount','pricing_mode','markup','markup_eur','target_price','technical_description'].includes(key)){
+   p[key]=el.value;
+  }
+ }else return;
+ q.updated=new Date().toISOString();
+ C.save();refreshQuickTotals();
+}
+document.addEventListener('input',function(ev){
+ let el=ev.target;
+ if(el.id==='gtq-search'){
+  search=el.value;
+  document.querySelectorAll('[data-quote-search]').forEach(row=>{row.hidden=!row.dataset.quoteSearch.includes(search.toLocaleLowerCase('it'));});
+  return;
+ }
+ if(el.matches('[data-qhead],[data-qpos]'))inlineChange(el);
+});
+document.addEventListener('change',function(ev){
+ let el=ev.target;if(!el.matches('[data-qhead],[data-qpos]'))return;
+ inlineChange(el);
+ if(el.dataset.qhead==='status')C.render();
+});
+
 document.addEventListener('click',function(ev){
  let el=ev.target.closest('[data-qopen],[data-qcopy],[data-qposition],[data-qduppos],[data-qdelpos],[data-qfilter],[data-qaction]');
  if(!el)return;
@@ -257,7 +379,10 @@ document.addEventListener('click',function(ev){
  if(el.dataset.qduppos!==undefined){let q=get(current),i=Number(el.dataset.qduppos);if(q&&q.positions[i]){let p=JSON.parse(JSON.stringify(q.positions[i]));p.id=C.uid();q.positions.splice(i+1,0,p);q.updated=new Date().toISOString();C.save();C.render();}return;}
  if(el.dataset.qdelpos!==undefined){let q=get(current),i=Number(el.dataset.qdelpos);if(q&&q.positions[i]&&confirm('Eliminare questa posizione?')){q.positions.splice(i,1);q.updated=new Date().toISOString();C.save();C.render();}return;}
  let a=el.dataset.qaction;
- if(a==='new')headerForm();
+ if(a==='quick-new')quickCreate();
+ else if(a==='quick-pos')quickPosition();
+ else if(a==='save'){C.save();C.notify('✓ Preventivo salvato');}
+ else if(a==='new')headerForm();
  else if(a==='import')importJson();
  else if(a==='back'){current=null;C.render();}
  else if(a==='edit')headerForm(current);
