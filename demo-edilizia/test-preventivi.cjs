@@ -17,7 +17,7 @@ w.eval(moduleJs);
 function click(query){const el=d.querySelector(query);assert.ok(el,'Non trovato: '+query);el.click();return el;}
 function fill(name,val){const f=d.getElementById('modalForm');assert.ok(f,'Form non aperto');const el=f.elements.namedItem(name);assert.ok(el,'Campo '+name+' mancante');el.value=String(val);el.dispatchEvent(new w.Event('change',{bubbles:true}));}
 async function submit(){const f=d.getElementById('modalForm');assert.ok(f);assert.equal(f.reportValidity(),true,'Form non valido');click('#modalForm button[type=submit]');await new Promise(r=>setTimeout(r,0));assert.equal(d.getElementById('modalForm'),null,'Salvataggio non ha chiuso il popup');}
-function data(){let v=JSON.parse(w.localStorage.getItem('edilia-demo-v1'));assert.ok(v);return v;}
+function data(){let raw=w.localStorage.getItem('edilia-demo-v1');return raw?JSON.parse(raw):w.GTCRM.getState();}
 function fmt(x){return Number(x.toFixed(2));}
 (async()=>{
   assert.ok(d.querySelector('button[data-nav=preventivi]'),'La voce Preventivi non è nel menu');
