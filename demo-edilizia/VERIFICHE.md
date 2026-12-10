@@ -1,6 +1,6 @@
 # Global Technology — verifica del dimostrativo
 
-Data della revisione: **9 dicembre 2026**.
+Data della revisione degli allegati: **10 dicembre 2026**.
 
 La demo è un prototipo statico navigabile. **Non è il gestionale definitivo e non deve gestire dati aziendali autentici.**
 
@@ -21,10 +21,14 @@ Test eseguiti da GitHub Actions con controllo sintattico JavaScript e simulazion
 - [x] Registrazione del pagamento di una fattura di subappalto nello storico del relativo artigiano.
 - [x] Filtri «Da pagare», «Scadute», «Pagate» e collegamento veloce dal DDT alla scadenza.
 - [x] Scadenze previste di leasing/noleggi separate dai costi registrati.
-- [x] Export JSON dei dati demo, import JSON, rifiuto di riferimenti incoerenti e ripristino degli esempi.
+- [x] Export JSON completo dei dati demo e dei file allegati, import con verifica dei riferimenti, ripristino ed eliminazione degli esempi.
 - [x] Acconto artigiano superiore al maturato: saldo dovuto non negativo e senza compensare i debiti di altri artigiani.
 
-**Ultima esecuzione positiva:** https://github.com/Terracotta97/crm-su-misura-/actions/runs/48322224465
+**Test specifico sugli allegati superato:** https://github.com/Terracotta97/crm-su-misura-/actions/runs/48554223276
+
+- [x] Upload di PDF di test in IndexedDB, recupero dopo riapertura simulata della pagina, anteprima, download e verifica dei byte originali.
+- [x] Backup con PDF incorporato, importazione con ricostruzione dell'allegato originale e rifiuto di un file di tipo non consentito.
+- [x] Collegamento degli allegati a cantieri, giornate, fatture, noleggi e DDT creati.
 
 ## Cosa questi test NON dimostrano
 
@@ -33,7 +37,7 @@ Test eseguiti da GitHub Actions con controllo sintattico JavaScript e simulazion
 - Non sono stati verificati database/server, accessi multiutente, backup cloud o sincronizzazione: la demo non li possiede.
 - Non sono gestiti IVA, fiscalità, riconciliazioni bancarie, SAL, autorizzazioni, audit o notifiche automatiche.
 - Le bolle stampate sono **fac-simile dimostrativi**.
-- L'esportazione JSON non contiene i PDF e le fotografie conservati localmente dal browser.
+- Il backup JSON **include ora** i PDF e le fotografie, entro il limite della demo; non è cifrato e non sostituisce un backup automatico e sicuro sul server.
 - Lo scadenzario usa soltanto dati inventati e registrazioni inserite nel prototipo. Non esegue bonifici reali.
 
 ## Isolamento dal gestionale precedente
