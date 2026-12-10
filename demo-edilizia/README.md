@@ -5,9 +5,9 @@
 Prototipo navigabile per presentare al titolare la possibile evoluzione di un gestionale per cantieri, artigiani e contabilità.
 
 ## Apri subito la demo
-[Apri il dimostrativo nel browser](https://htmlpreview.github.io/?https://github.com/Terracotta97/crm-su-misura-/blob/demo-gestionale-edilizia/demo-edilizia/index.html)
+[Apri il dimostrativo nel browser](https://terracotta97.github.io/crm-su-misura-/demo-edilizia/)
 
-Per evitare la dipendenza da un servizio di anteprima esterno, puoi anche [scaricare index.html](https://raw.githubusercontent.com/Terracotta97/crm-su-misura-/demo-gestionale-edilizia/demo-edilizia/index.html) e aprire il file con Chrome, Firefox o Edge.
+La demo è pubblicata direttamente con GitHub Pages, senza dipendere da HTMLPreview. Puoi anche [consultare i file su GitHub](https://github.com/Terracotta97/crm-su-misura-/tree/demo-gestionale-edilizia/demo-edilizia).
 
 La demo è composta da un solo file HTML autonomo, senza bisogno di installazione, Cloudflare o credenziali.
 
@@ -22,7 +22,7 @@ La demo è composta da un solo file HTML autonomo, senza bisogno di installazion
 - **Scadenzario e fatture:** gestione centralizzata di fatture di materiali, artigiani, servizi e noleggi; scadenze future/scadute/pagate, acconti e pagamenti parziali, collegamento a costi già registrati per non contabilizzarli due volte, promemoria leasing e DDT senza scadenza associata.
 - **Contabilità per cantiere:** contratto, varianti, spese per categoria, margine provvisorio e pagamenti; fatture collegate a costi già registrati senza doppio conteggio.
 - **Documenti e allegati:** carica più PDF/foto per cantiere, giornata, fattura, noleggio e DDT creato. Archivio consultabile, con anteprima, download ed eliminazione, e filtro per cantiere.
-- **Preventivi originali:** nuova voce in menu che apre uno spazio separato per accedere al programma preventivi Global Technology esistente, senza copiarne il codice privato. Richiede il server Python originale in esecuzione sul PC dell'ufficio e permette di ricordare il suo indirizzo di rete locale.
+- **Preventivi:** vera pagina nel menu laterale della demo Global Technology, con indirizzo del server originale configurabile, pulsanti per salvarlo e aprire il gestionale Python, spiegazioni su funzioni disponibili e passaggi per l'accesso remoto sicuro. Il codice privato e i dati originali restano separati.
 - **Leasing e noleggi:** contratti con ditta, mezzo, cantiere collegato, canone, periodicità, date, prossima scadenza, rata pagata e storico dei costi. Le scadenze future non generano costi automatici.
 - **Bolle / DDT da creare:** nuovo menu per redigere documenti dimostrativi con progressivo annuale, destinatario, cantiere, causale, trasporto e più righe materiale. Anteprima e stampa / salva in PDF dal browser, con dicitura fac-simile.
 - **Dimostrazione funzionante:** le registrazioni rimangono nella memoria del browser (localStorage); eventuali PDF/foto rimangono in IndexedDB, se disponibile.
@@ -83,8 +83,17 @@ Le funzioni di upload accettano PDF e fotografie (JPG, PNG, WEBP, HEIC/HEIF, GIF
 
 ## Area Preventivi originale — applicazione distinta
 
-La nuova voce **Preventivi ↗** del menu apre `demo-edilizia/preventivi/index.html`, una pagina autonoma per accedere **al gestionale preventivi già esistente**, che vive nel repository **privato** originale. Questo è un **collegamento operativo al server locale**, non una seconda implementazione del motore preventivi.
+La voce **Preventivi** è una **pagina interna del menu**, non un link che apre subito un'altra scheda. Contiene un pannello con i pulsanti **Salva indirizzo** e **Apri gestionale originale**. Il programma preventivi completo è nel repository **privato** originale: il pulsante apre tale programma solo quando il server Python è già in esecuzione e raggiungibile. Questo non è una seconda implementazione del motore preventivi.
 
-Il server originale esegue Python e richiede le sue dipendenze e il suo archivio `dati/` sul PC dell'ufficio. Per avviarlo si usa `AVVIA_GESTIONALE.bat`. Il collegamento predefinito `http://127.0.0.1:8768/` funziona soltanto dal PC che ospita il server; dagli altri PC della stessa rete si usa l'indirizzo IP privato reale del PC dell'ufficio. Il modulo salva l'indirizzo scelto **solo nel browser locale**.
+Il server originale esegue Python e richiede le sue dipendenze e il suo archivio `dati/` sul PC dell'ufficio. Per avviarlo si usa `AVVIA_GESTIONALE.bat`. Il collegamento predefinito `http://127.0.0.1:8768/` funziona soltanto dal PC che ospita il server; dagli altri PC della stessa rete si usa l'indirizzo IP privato reale del PC dell'ufficio. Il modulo salva l'indirizzo scelto **solo nel browser locale**. La precedente pagina autonoma `demo-edilizia/preventivi/index.html` rimane disponibile come accesso alternativo.
 
 Le funzioni originali (import PDF dei fornitori, posizioni, prezzi, ritagli disegni, impaginazione PDF cliente e archivio preventivi) **non sono state ridotte né modificate**. Al momento **non esiste sincronizzazione automatica** fra preventivi e cantieri e **non esiste accesso remoto protetto**. Non pubblicare il server Python su Internet senza un progetto specifico di migrazione con HTTPS e autenticazione. Il codice privato non è stato copiato nel repository pubblico del dimostrativo.
+
+## Percorso verso l'accesso online ai preventivi originali
+
+1. Fare una copia completa e verificata della directory `dati/` del gestionale preventivi originale, conservando file, archivio, account e impostazioni. Non copiare né pubblicare questi dati nel repository GitHub pubblico della demo.
+2. Verificare su PC Windows in ufficio che `AVVIA_GESTIONALE.bat` avvii il programma Python e che i preventivi PDF possano ancora essere importati, modificati, generati e consultati.
+3. Per un primo accesso remoto **privato**, predisporre un PC dell'ufficio sempre acceso e usare un tunnel protetto (es. Cloudflare Tunnel **con Cloudflare Access** e utenti esplicitamente autorizzati), senza aprire la porta 8768 del router. Prima dell'uso su Internet va verificata e irrobustita la sicurezza del backend originale.
+4. Usare nella pagina Preventivi il nome HTTPS assegnato al servizio protetto. L'accesso pubblico da GitHub Pages rimane distinto dall'autenticazione e dai dati preventivi.
+5. Eseguire prove con titolare e ufficio: utenti, importazione PDF, elaborazioni, ritaglio immagini, ricerca preventivi, PDF cliente, backup, recupero e comportamento simultaneo.
+6. Per l'uso aziendale stabile, pianificare migrazione su server persistente o applicazione ospitata, login e ruoli, HTTPS, monitoraggio, backup automatici e recupero verificato. GitHub Pages da solo non esegue Python.
