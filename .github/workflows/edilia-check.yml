@@ -51,7 +51,8 @@ jobs:
           NODE
       - name: Test salvataggi reali con browser simulato
         run: |
-          npm install --no-save --no-package-lock --ignore-scripts --prefix demo-edilizia jsdom@26
+          npm install --no-save --no-package-lock --ignore-scripts --prefix demo-edilizia jsdom@26 fake-indexeddb@6
           node demo-edilizia/test-demo.cjs
+          node demo-edilizia/test-attachments.cjs
       - name: Controlla i file del dimostrativo
         run: test -s demo-edilizia/index.html && test -s demo-edilizia/README.md
