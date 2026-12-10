@@ -133,6 +133,15 @@
 @media(max-width:1180px){.schedule-row{grid-template-columns:100px minmax(150px,1.2fr) minmax(110px,1fr) 95px auto}.schedule-row .schedule-total,.schedule-row .schedule-category{display:none}}
 @media(max-width:760px){.schedule-row{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:13px 3px}.schedule-row.header{display:none}.schedule-row .schedule-date,.schedule-row .schedule-total,.schedule-row .schedule-category{display:none}.schedule-row .schedule-actions{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column}.schedule-row .schedule-unpaid{grid-column:1;grid-row:2}.schedule-row .schedule-unpaid:before{content:'Da saldare: ';font-size:11px;color:#708395}}
 
+
+/* Archivio allegati: documenti consultabili e salvati localmente */
+.attachments-inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.attachments-inline .link{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-state{font-size:11px;color:#6b8198}
+.attachment-table td{vertical-align:middle}
+.attachment-table .actions{gap:6px;flex-wrap:wrap}
+.file-note{padding:12px 14px;border:1px solid #cfe0f8;background:#eff5ff;color:#365b83;border-radius:10px;font-size:12px;line-height:1.55}
+
 </style>
 </head>
 <body>
@@ -207,8 +216,8 @@ payables:[
 {id:'bp1',billId:'b2',siteId:'c1',date:offset(-4),amount:50,method:'bonifico',reference:'Acconto dimostrativo'}
 ],ddts:[
 {id:'d1',number:'GT-DDT-'+new Date().getFullYear()+'-0001',date:offset(-1),siteId:'c1',recipient:'Famiglia Rossi',destination:'Via della Pace 14, Rimini',reason:'Trasferimento materiale in cantiere',transport:'Trasporto a cura del mittente',notes:'Esempio dimostrativo, non valido per impiego fiscale',items:[{description:'Sacchi cemento 25 kg',qty:25,unit:'sacchi'},{description:'Rete elettrosaldata',qty:4,unit:'pz'}]}
-]};}
-function load(){try{var s=JSON.parse(localStorage.getItem(STORAGE));if(s&&Array.isArray(s.sites)&&Array.isArray(s.entries)&&Array.isArray(s.people)){if(!Array.isArray(s.leases))s.leases=mkSeed().leases;if(!Array.isArray(s.ddts))s.ddts=mkSeed().ddts;if(!Array.isArray(s.payables)){var seed=mkSeed();s.payables=seed.payables.filter(function(b){return s.entries.some(function(e){return e.id===b.sourceEntryId;});});}if(!Array.isArray(s.payablePayments)){s.payablePayments=mkSeed().payablePayments.filter(function(p){return s.payables.some(function(b){return b.id===p.billId;});});}return s;}}catch(e){}return mkSeed();}
+] ,attachments:[]};}
+function load(){try{var s=JSON.parse(localStorage.getItem(STORAGE));if(s&&Array.isArray(s.sites)&&Array.isArray(s.entries)&&Array.isArray(s.people)){if(!Array.isArray(s.leases))s.leases=mkSeed().leases;if(!Array.isArray(s.ddts))s.ddts=mkSeed().ddts;if(!Array.isArray(s.payables)){var seed=mkSeed();s.payables=seed.payables.filter(function(b){return s.entries.some(function(e){return e.id===b.sourceEntryId;});});}if(!Array.isArray(s.payablePayments)){s.payablePayments=mkSeed().payablePayments.filter(function(p){return s.payables.some(function(b){return b.id===p.billId;});});}if(!Array.isArray(s.attachments))s.attachments=[];s.entries.forEach(function(e){if(e.fileName&&!s.attachments.some(function(a){return a.id===e.id;})){s.attachments.push({id:e.id,ownerType:'entry',ownerId:e.id,siteId:e.siteId,name:e.fileName,mime:'',size:0,addedAt:e.date||'',legacy:true});}});return s;}}catch(e){}return mkSeed();}
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(e){alert('Impossibile salvare nel browser: spazio pieno o memoria non disponibile. La modifica non è stata archiviata.');throw e;}}
 state=load();
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -788,8 +797,10 @@ if(x.type==='fattura'&&!x.relatedId){alert('Collega la fattura a un costo già r
 if(x.type==='pagamento'&&!x.personId){alert('Seleziona l’artigiano che riceve il pagamento.');return;}
 if(x.type==='presenza'&&!x.personId){alert('Seleziona la persona presente.');return;}
 if(!x.description){alert('Inserisci una descrizione.');return;}
-var file=form.querySelector('#f_attachment').files[0];if(file){try{await saveAttachment(x.id,file);x.fileName=file.name;}catch(err){alert('Il browser non è riuscito ad archiviare il documento. La registrazione verrà salvata senza allegato.');}}
-if(e)Object.assign(e,x);else state.entries.push(x);save();siteId=x.siteId;activeDate=x.date;month=x.date.slice(0,7);closeModal();go(x.type==='fattura'?'documenti':'giornata');notify('✓ '+(e?'Registrazione aggiornata':'Registrazione salvata nel cantiere'));});
+var file=form.querySelector('#f_attachment').files[0];if(file){try{validateAttachmentFile(file);}catch(err){alert(err.message);return;}}
+if(e)Object.assign(e,x);else state.entries.push(x);save();
+if(file){try{await attachFiles('entry',x.id,[file]);}catch(err){alert('Registrazione salvata, ma allegato NON salvato: '+err.message);}}
+siteId=x.siteId;activeDate=x.date;month=x.date.slice(0,7);closeModal();go(x.type==='fattura'?'documenti':'giornata');notify('✓ '+(e?'Registrazione aggiornata':'Registrazione salvata nel cantiere'));});
 }
 function updateForm(){var form=document.getElementById('modalForm');if(!form)return;var kind=form.elements.type.value;var per=['presenza','pagamento'].includes(kind);var meas=!['nota','fattura','pagamento'].includes(kind);var d=(id,show)=>{var el=document.getElementById(id);el.classList.toggle('hidden',!show);el.querySelectorAll('input,select,textarea').forEach(function(control){control.disabled=!show;});};
 d('entry-person',per);d('entry-attendance',kind==='presenza');d('entry-measure',meas);d('entry-payamount',kind==='pagamento');d('entry-linked',kind==='fattura');d('entry-supplier',['materiale','spesa','noleggio','lavorazione'].includes(kind));d('entry-doc',['materiale','noleggio','spesa','lavorazione','fattura'].includes(kind));
@@ -800,7 +811,7 @@ modal=function(title,body,submit,text){origModal(title,body,submit,text);var for
 function shiftMonth(n){var p=month.split('-');var d=new Date(+p[0],+p[1]-1+n,1);month=localDate(d).slice(0,7);render();}
 function shiftDate(n){var p=activeDate.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);d.setDate(d.getDate()+n);activeDate=localDate(d);month=activeDate.slice(0,7);render();}
 function confirmPresence(id){var e=state.entries.find(function(x){return x.id===id;});if(e){e.attendance='effettiva';save();render();}}
-function deleteEntry(id){var entry=state.entries.find(function(e){return e.id===id;});if(entry&&entry.billId){alert('Questo pagamento è collegato a una scadenza. Annullalo dalla sezione Scadenzario, per mantenere coerenti i saldi.');return;}if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();notify('✓ Registrazione eliminata');}
+function deleteEntry(id){var entry=state.entries.find(function(e){return e.id===id;});if(entry&&entry.billId){alert('Questo pagamento è collegato a una scadenza. Annullalo dalla sezione Scadenzario, per mantenere coerenti i saldi.');return;}if(state.payables.some(function(b){return b.sourceEntryId===id;})){alert('Questo costo è collegato a una fattura nello Scadenzario. Elimina o scollega prima quella scadenza.');return;}if(!confirm('Eliminare questa registrazione dalla demo?'))return;state.entries=state.entries.filter(function(e){return e.id!==id;});save();render();notify('✓ Registrazione eliminata. Allegati eventualmente associati restano nell’archivio finché non vengono eliminati.');}
 
 /* ===== SICUREZZA DEI DATI DIMOSTRATIVI: EXPORT / IMPORT LOCALE ===== */
 function exportDemo(){
@@ -863,12 +874,174 @@ function importDemo(){
 }
 
 function reset(){if(!confirm('Ripristinare tutti i dati fittizi di partenza? Le tue modifiche in questo browser saranno cancellate.'))return;state=mkSeed();save();siteId='c1';activeDate=localDate(new Date());month=activeDate.slice(0,7);selectedPerson=null;go('dashboard');}
-function openDB(){return new Promise(function(resolve,reject){if(!window.indexedDB){reject(new Error('IndexedDB non disponibile'));return;}var req=indexedDB.open('edilia-demo-attachments',1);req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files');};req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error);};});}
-async function saveAttachment(id,file){var db=await openDB();return new Promise(function(resolve,reject){var t=db.transaction('files','readwrite');t.objectStore('files').put(file,id);t.oncomplete=function(){db.close();resolve();};t.onerror=function(){db.close();reject(t.error);};});}
-async function downloadAttachment(id){var e=state.entries.find(function(x){return x.id===id;});if(!e||!e.fileName)return;try{var db=await openDB();var blob=await new Promise(function(resolve,reject){var t=db.transaction('files','readonly');var req=t.objectStore('files').get(id);req.onsuccess=function(){resolve(req.result);};req.onerror=function(){reject(req.error);};});db.close();if(!blob){alert('Allegato non disponibile in questo browser.');return;}var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=e.fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},3000);}catch(err){alert('Non è possibile leggere il documento da questo browser.');}}
+
+/* ===== ARCHIVIO ALLEGATI LOCALE =====
+ * Metadata nel registro demo; file PDF e foto nell'IndexedDB dello stesso browser.
+ * Nessun caricamento su server: NON adatto alla produzione senza storage autenticato.
+ */
+const MAX_ATTACHMENT_BYTES=15*1024*1024;
+const MAX_BACKUP_ATTACHMENT_BYTES=28*1024*1024;
+const ALLOWED_ATTACHMENT_TYPES=new Set(['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif','image/gif']);
+function validateAttachmentFile(file){
+ if(!file||typeof file.name!=='string')throw new Error('Seleziona un file valido.');
+ if(file.size===0)throw new Error('Il file '+file.name+' è vuoto.');
+ if(file.size>MAX_ATTACHMENT_BYTES)throw new Error('Il file '+file.name+' supera i 15 MB. Riduci la dimensione o seleziona un altro file.');
+ var t=(file.type||'').toLowerCase();
+ var ext=String(file.name).split('.').pop().toLowerCase();
+ var extensionToMime={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif',gif:'image/gif'};
+ if(!ALLOWED_ATTACHMENT_TYPES.has(t)&&!(t===''&&extensionToMime[ext]))throw new Error('Formato non supportato: usa PDF o foto JPG, PNG, WEBP, HEIC, GIF.');
+ return t||extensionToMime[ext];
+}
+function openDB(){
+ return new Promise(function(resolve,reject){
+  if(!window.indexedDB){reject(new Error('Archivio file del browser non disponibile. Prova Chrome, Edge o Firefox fuori dalla modalità privata.'));return;}
+  var req=indexedDB.open('edilia-demo-attachments',1);
+  req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files');};
+  req.onsuccess=function(){resolve(req.result);};
+  req.onerror=function(){reject(req.error||new Error('Apertura archivio file non riuscita.'));};
+  req.onblocked=function(){reject(new Error('Archivio bloccato da un’altra scheda aperta.'));};
+ });
+}
+async function saveAttachment(id,file){
+ var db=await openDB();
+ return new Promise(function(resolve,reject){
+  var tx;
+  try{tx=db.transaction('files','readwrite');tx.objectStore('files').put(file,id);}
+  catch(e){db.close();reject(e);return;}
+  tx.oncomplete=function(){db.close();resolve(true);};
+  tx.onerror=function(){var err=tx.error||new Error('Scrittura allegato non riuscita.');db.close();reject(err);};
+  tx.onabort=function(){var err=tx.error||new Error('Salvataggio interrotto per mancanza di spazio.');db.close();reject(err);};
+ });
+}
+async function getAttachmentBlob(id){
+ var db=await openDB();
+ return new Promise(function(resolve,reject){
+  var tx,req;
+  try{tx=db.transaction('files','readonly');req=tx.objectStore('files').get(id);}
+  catch(e){db.close();reject(e);return;}
+  req.onsuccess=function(){resolve(req.result||null);};
+  req.onerror=function(){reject(req.error||new Error('Lettura allegato non riuscita.'));};
+  tx.oncomplete=function(){db.close();};
+  tx.onerror=function(){db.close();};
+ });
+}
+async function eraseAttachmentBlob(id){
+ var db=await openDB();
+ return new Promise(function(resolve,reject){
+  var tx;
+  try{tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);}
+  catch(e){db.close();reject(e);return;}
+  tx.oncomplete=function(){db.close();resolve(true);};
+  tx.onerror=function(){var err=tx.error;db.close();reject(err||new Error('Eliminazione file non riuscita.'));};
+ });
+}
+function attachmentOwnerLabel(meta){
+ if(meta.ownerType==='site')return 'Documento del cantiere';
+ if(meta.ownerType==='bill')return 'Fattura / scadenza';
+ if(meta.ownerType==='lease')return 'Leasing / noleggio';
+ if(meta.ownerType==='ddt')return 'Bolla creata';
+ return 'Giornale di cantiere';
+}
+function attachmentOwnerExists(kind,id){
+ return !!(({entry:state.entries,bill:state.payables,site:state.sites,lease:state.leases,ddt:state.ddts})[kind]||[]).some(function(x){return x.id===id;});
+}
+function attachmentSite(kind,id){
+ if(kind==='site')return id;
+ var item=(({entry:state.entries,bill:state.payables,lease:state.leases,ddt:state.ddts})[kind]||[]).find(function(x){return x.id===id;});
+ return item?item.siteId:'';
+}
+function ownerAttachments(kind,id){
+ return state.attachments.filter(function(a){return a.ownerType===kind&&a.ownerId===id;});
+}
+function attachmentActions(kind,id){
+ var docs=ownerAttachments(kind,id);
+ return '<div class="attachments-inline">'+
+ '<button type="button" class="btn small" data-upload-kind="'+esc(kind)+'" data-upload-id="'+esc(id)+'">＋ Allega PDF / foto</button>'+
+ (docs.length?'<span class="tiny muted">'+docs.length+' allegat'+(docs.length===1?'o':'i')+'</span>':'')+
+ docs.slice(0,2).map(function(a){return '<button type="button" class="link tiny" data-preview-file="'+esc(a.id)+'" title="Apri allegato">'+esc(a.name)+'</button>';}).join('')+
+ '</div>';
+}
+async function attachFiles(kind,id,files){
+ if(!attachmentOwnerExists(kind,id))throw new Error('Il documento da collegare non esiste più.');
+ var list=Array.from(files||[]);
+ if(!list.length)return 0;
+ if(list.length>10)throw new Error('Carica al massimo 10 allegati per volta.');
+ list.forEach(validateAttachmentFile);
+ // Tentativo facoltativo di storage persistente: il browser può negare la richiesta.
+ if(navigator.storage&&typeof navigator.storage.persist==='function'){try{await navigator.storage.persist();}catch(e){}}
+ var count=0;
+ for(var i=0;i<list.length;i++){
+  var file=list[i],idFile=uid()+'-file',mime=validateAttachmentFile(file);
+  await saveAttachment(idFile,file);
+  var meta={id:idFile,ownerType:kind,ownerId:id,siteId:attachmentSite(kind,id),name:file.name.slice(0,220),
+   mime:mime,size:file.size,addedAt:localDate(new Date())};
+  state.attachments.push(meta);
+  try{save();count++;}
+  catch(e){state.attachments=state.attachments.filter(function(a){return a.id!==idFile;});await eraseAttachmentBlob(idFile).catch(function(){});throw e;}
+ }
+ return count;
+}
+function chooseFiles(kind,id){
+ if(!attachmentOwnerExists(kind,id)){alert('Questo elemento non esiste più.');return;}
+ var inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif';inp.multiple=true;
+ inp.onchange=async function(){
+  if(!inp.files||!inp.files.length)return;
+  try{var n=await attachFiles(kind,id,inp.files);render();notify('✓ '+n+' allegat'+(n===1?'o':'i')+' salvati in questo browser');}
+  catch(e){render();alert('Attenzione: '+e.message+' Gli eventuali allegati salvati prima dell’errore restano disponibili.');}
+ };
+ inp.click();
+}
+async function downloadAttachment(id){
+ var meta=state.attachments.find(function(a){return a.id===id;});
+ if(!meta){alert('Allegato non trovato nel registro.');return;}
+ try{
+  var blob=await getAttachmentBlob(id);
+  if(!blob){alert('File mancante su questo dispositivo. Ricaricalo oppure importa un backup con gli allegati.');return;}
+  var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=meta.name||'allegato';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},3000);
+ }catch(e){alert('Impossibile scaricare il file: '+e.message);}
+}
+async function previewAttachment(id){
+ var meta=state.attachments.find(function(a){return a.id===id;});
+ if(!meta){alert('Allegato non trovato.');return;}
+ try{
+  var blob=await getAttachmentBlob(id);
+  if(!blob){alert('Il file non è in questo browser. Ricaricalo o importa il backup completo.');return;}
+  var mime=meta.mime||blob.type||'',url=URL.createObjectURL(blob);
+  var content=mime.startsWith('image/')&&!['image/heic','image/heif'].includes(mime)?
+    '<img src="'+esc(url)+'" alt="'+esc(meta.name)+'" style="max-width:100%;max-height:70vh;object-fit:contain;margin:auto;display:block">':
+    mime==='application/pdf'?
+    '<iframe src="'+esc(url)+'" title="'+esc(meta.name)+'" style="border:0;width:100%;height:min(68vh,750px)"></iframe>':
+    '<p class="sub">Anteprima non supportata da questo browser. Puoi scaricare il file originale.</p>';
+  document.getElementById('modal-root').innerHTML=
+  '<div class="modal" id="filePreviewModal"><div class="dialog" style="width:min(920px,100%)" role="dialog" aria-modal="true" aria-label="Anteprima allegato">'+
+  '<div class="dialog-h"><div><div class="eyebrow">ALLEGATO LOCALE</div><h2>'+esc(meta.name)+'</h2></div><button class="close" type="button" id="closeFilePreview" aria-label="Chiudi">×</button></div>'+
+  '<div class="dialog-b">'+content+'</div><div class="dialog-f"><button class="btn" type="button" id="downloadPreview">↓ Scarica</button><button class="btn primary" type="button" id="closeFilePreview2">Chiudi</button></div></div></div>';
+  var cleanup=function(){closeModal();URL.revokeObjectURL(url);};
+  document.getElementById('closeFilePreview').onclick=cleanup;
+  document.getElementById('closeFilePreview2').onclick=cleanup;
+  document.getElementById('downloadPreview').onclick=function(){downloadAttachment(id);};
+  document.getElementById('filePreviewModal').onclick=function(e){if(e.target.id==='filePreviewModal')cleanup();};
+ }catch(e){alert('Impossibile aprire il file: '+e.message);}
+}
+async function deleteAttachment(id){
+ var a=state.attachments.find(function(x){return x.id===id;});if(!a)return;
+ if(!confirm('Eliminare definitivamente '+a.name+' dal browser? Questa operazione non si può annullare senza backup.'))return;
+ // Prima aggiorna il registro: una eventuale cancellazione blob fallita lascia solo file orfani, non riferimenti rotti.
+ state.attachments=state.attachments.filter(function(x){return x.id!==id;});
+ try{save();}catch(e){state.attachments.push(a);return;}
+ try{await eraseAttachmentBlob(id);}catch(e){alert('Registro aggiornato, ma la pulizia del file locale è fallita: '+e.message);}
+ if(a.legacy){var entry=state.entries.find(function(x){return x.id===a.ownerId;});if(entry&&entry.fileName){entry.fileName='';save();}}
+ render();notify('✓ Allegato rimosso');
+}
+
 document.addEventListener('click',function(ev){
-var b=ev.target.closest('[data-nav],[data-action],[data-open-site],[data-site-filter],[data-edit-site],[data-month],[data-day],[data-select-date],[data-ledger],[data-pay-person],[data-confirm-entry],[data-delete-entry],[data-edit-entry],[data-download],[data-payment-filter],[data-lease-filter],[data-lease-details],[data-edit-lease],[data-pay-lease],[data-view-ddt],[data-edit-ddt],[data-schedule-filter],[data-new-bill-source],[data-pay-bill],[data-bill-details],[data-edit-bill],[data-delete-bill],[data-delete-bill-payment]');if(!b)return;
+var b=ev.target.closest('[data-nav],[data-action],[data-open-site],[data-site-filter],[data-edit-site],[data-month],[data-day],[data-select-date],[data-ledger],[data-pay-person],[data-confirm-entry],[data-delete-entry],[data-edit-entry],[data-download],[data-payment-filter],[data-lease-filter],[data-lease-details],[data-edit-lease],[data-pay-lease],[data-view-ddt],[data-edit-ddt],[data-schedule-filter],[data-new-bill-source],[data-pay-bill],[data-bill-details],[data-edit-bill],[data-delete-bill],[data-delete-bill-payment],[data-upload-kind],[data-preview-file],[data-download-file],[data-delete-file]');if(!b)return;
 if(b.dataset.nav){go(b.dataset.nav);return;}
+if(b.dataset.uploadKind){chooseFiles(b.dataset.uploadKind,b.dataset.uploadId);return;}
+if(b.dataset.previewFile){previewAttachment(b.dataset.previewFile);return;}
+if(b.dataset.downloadFile){downloadAttachment(b.dataset.downloadFile);return;}
+if(b.dataset.deleteFile){deleteAttachment(b.dataset.deleteFile);return;}
 if(b.dataset.paymentFilter){paymentFilter=b.dataset.paymentFilter;render();return;}
 if(b.dataset.scheduleFilter){scheduleFilter=b.dataset.scheduleFilter;render();return;}
 if(b.dataset.newBillSource){newPayable(null,b.dataset.newBillSource);return;}
