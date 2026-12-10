@@ -27,10 +27,8 @@ jobs:
         run: |
           test -s demo-edilizia/index.html
           grep -q 'Global Technology' demo-edilizia/index.html
-      - name: Abilita e configura GitHub Pages
+      - name: Usa GitHub Pages già attivato nelle impostazioni del repository
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Carica solo la demo
         uses: actions/upload-pages-artifact@v3
         with:
