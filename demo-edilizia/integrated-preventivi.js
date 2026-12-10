@@ -89,7 +89,7 @@ function posRow(p,i){
 function detail(){
  let q=get(current);if(!q){current=null;return list();}
  let tax=vat(q),site=C.getSite(q.siteId);
- return C.header('Preventivo · '+esc(q.number||q.name),esc(q.client||'Cliente')+' · '+stateLabel(q.status),
+ return C.header('Preventivo · '+esc(q.number||q.name),esc(q.name||'Offerta')+' · '+esc(q.client||'Cliente')+' · '+stateLabel(q.status),
  '<button class="btn" data-qaction="back">← Archivio</button><button class="btn" data-qaction="edit">Modifica dati</button>'+
  '<button class="btn primary" data-qaction="preview">Anteprima / PDF</button>')+
  '<div class="gtq-info">Questa è una sezione interna del CRM: puoi registrare le offerte, calcolare prezzi e IVA, allegare PDF e collegarle ai cantieri. <b>La stampa è un fac-simile semplificato, non il PDF tecnico originale.</b></div>'+
