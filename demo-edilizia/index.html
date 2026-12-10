@@ -159,6 +159,7 @@
 .quote-muted{font-size:11px!important;color:#71849a!important}
 @media(max-width:850px){.quote-grid{grid-template-columns:1fr}.quote-box{padding:18px}}
 </style>
+<link rel="stylesheet" href="./integrated-preventivi.css">
 </head>
 <body>
 <div class="app">
@@ -233,8 +234,8 @@ payables:[
 {id:'bp1',billId:'b2',siteId:'c1',date:offset(-4),amount:50,method:'bonifico',reference:'Acconto dimostrativo'}
 ],ddts:[
 {id:'d1',number:'GT-DDT-'+new Date().getFullYear()+'-0001',date:offset(-1),siteId:'c1',recipient:'Famiglia Rossi',destination:'Via della Pace 14, Rimini',reason:'Trasferimento materiale in cantiere',transport:'Trasporto a cura del mittente',notes:'Esempio dimostrativo, non valido per impiego fiscale',items:[{description:'Sacchi cemento 25 kg',qty:25,unit:'sacchi'},{description:'Rete elettrosaldata',qty:4,unit:'pz'}]}
-] ,attachments:[]};}
-function load(){try{var s=JSON.parse(localStorage.getItem(STORAGE));if(s&&Array.isArray(s.sites)&&Array.isArray(s.entries)&&Array.isArray(s.people)){if(!Array.isArray(s.leases))s.leases=mkSeed().leases;if(!Array.isArray(s.ddts))s.ddts=mkSeed().ddts;if(!Array.isArray(s.payables)){var seed=mkSeed();s.payables=seed.payables.filter(function(b){return s.entries.some(function(e){return e.id===b.sourceEntryId;});});}if(!Array.isArray(s.payablePayments)){s.payablePayments=mkSeed().payablePayments.filter(function(p){return s.payables.some(function(b){return b.id===p.billId;});});}if(!Array.isArray(s.attachments))s.attachments=[];s.entries.forEach(function(e){if(e.fileName&&!s.attachments.some(function(a){return a.id===e.id;})){s.attachments.push({id:e.id,ownerType:'entry',ownerId:e.id,siteId:e.siteId,name:e.fileName,mime:'',size:0,addedAt:e.date||'',legacy:true});}});return s;}}catch(e){}return mkSeed();}
+] ,quotes:[],attachments:[]};}
+function load(){try{var s=JSON.parse(localStorage.getItem(STORAGE));if(s&&Array.isArray(s.sites)&&Array.isArray(s.entries)&&Array.isArray(s.people)){if(!Array.isArray(s.leases))s.leases=mkSeed().leases;if(!Array.isArray(s.ddts))s.ddts=mkSeed().ddts;if(!Array.isArray(s.payables)){var seed=mkSeed();s.payables=seed.payables.filter(function(b){return s.entries.some(function(e){return e.id===b.sourceEntryId;});});}if(!Array.isArray(s.payablePayments)){s.payablePayments=mkSeed().payablePayments.filter(function(p){return s.payables.some(function(b){return b.id===p.billId;});});}if(!Array.isArray(s.attachments))s.attachments=[];if(!Array.isArray(s.quotes))s.quotes=[];s.entries.forEach(function(e){if(e.fileName&&!s.attachments.some(function(a){return a.id===e.id;})){s.attachments.push({id:e.id,ownerType:'entry',ownerId:e.id,siteId:e.siteId,name:e.fileName,mime:'',size:0,addedAt:e.date||'',legacy:true});}});return s;}}catch(e){}return mkSeed();}
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(e){alert('Impossibile salvare nel browser: spazio pieno o memoria non disponibile. La modifica non è stata archiviata.');throw e;}}
 state=load();
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -805,83 +806,12 @@ function deletePayable(id){
 }
 
 
-/* ===== PREVENTIVI: AREA COMMERCIALE NEL MENU =====
- * Il motore preventivi originale è Python e rimane nel repository privato.
- * Questa pagina consente di aprirlo senza esporre codice, utenti o archivio.
- */
-var PREVENTIVI_SERVER_KEY='global-technology-preventivi-server-url';
-function getPreventiviAddress(){
- try{return localStorage.getItem(PREVENTIVI_SERVER_KEY)||'http://127.0.0.1:8768/';}
- catch(e){return 'http://127.0.0.1:8768/';}
-}
-function validPreventiviAddress(text){
- var u;
- try{u=new URL(String(text||'').trim());}catch(e){throw new Error('Indica un indirizzo valido, ad esempio http://127.0.0.1:8768/.');}
- if(u.protocol!=='https:'&&u.protocol!=='http:')throw new Error('Usa un indirizzo HTTP locale o HTTPS.');
- if(u.username||u.password||u.search||u.hash)throw new Error('Non inserire password o parametri nell’indirizzo.');
- var host=u.hostname.toLowerCase(),parts=host.split('.');
- var ipv4=parts.length===4&&parts.every(function(p){return /^\d+$/.test(p)&&+p>=0&&+p<=255;});
- var privateIp=ipv4&&(parts[0]==='10'||parts[0]==='127'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&+parts[1]>=16&&+parts[1]<=31));
- if(u.protocol==='http:'&&!(privateIp||host==='localhost'||host.endsWith('.local')))throw new Error('Per la rete locale serve l’IP privato del computer o localhost; per Internet usa HTTPS protetto.');
- if(u.protocol==='http:'&&u.port&&u.port!=='8768')throw new Error('Il gestionale preventivi locale utilizza la porta 8768.');
- if(u.pathname!=='/'&&u.pathname!=='')throw new Error('Inserisci l’indirizzo principale senza percorsi aggiuntivi.');
- return u.href;
-}
-function preventiviStatus(message,error){
- var el=document.getElementById('preventivi-server-status');
- if(el){el.textContent=message;el.classList.toggle('error',!!error);}
-}
-function managePreventiviAddress(open){
- var el=document.getElementById('preventivi-server-url');
- if(!el)return;
- try{
-  var url=validPreventiviAddress(el.value);
-  try{localStorage.setItem(PREVENTIVI_SERVER_KEY,url);}
-  catch(e){if(!open)throw new Error('Questo browser non permette di salvare l’indirizzo.');}
-  if(open){
-   var anchor=document.createElement('a');
-   anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
-   document.body.appendChild(anchor);anchor.click();anchor.remove();
-   preventiviStatus('Apertura richiesta. Se non funziona, verifica che il programma Python sia avviato sul computer indicato.',false);
-  }else{
-   preventiviStatus('Indirizzo salvato in questo browser.',false);
-  }
- }catch(e){preventiviStatus(e.message||'Indirizzo non valido',true);}
-}
+/* Preventivi integrati: logica commerciale in un modulo dedicato dello stesso CRM. */
 function preventivi(){
- var addr=esc(getPreventiviAddress());
- return header('Preventivi','Area commerciale Global Technology: accesso al gestionale preventivi originale, mantenuto separato dal registro cantieri.')+
- '<div class="quote-guide"><strong>Questa è una pagina del menu Global Technology.</strong> Puoi configurare e aprire qui il programma preventivi originale. Le sue funzioni restano nell’applicazione Python già sviluppata, con l’archivio e le password esistenti.</div>'+
- '<div class="quote-grid">'+
- '<section class="quote-box"><h2>Apri il gestionale preventivi originale</h2>'+
- '<p>Se il programma è avviato sul PC dell’ufficio puoi aprirlo da questa sezione. Da un altro PC della stessa rete devi inserire l’indirizzo privato reale del computer che esegue Python.</p>'+
- '<label for="preventivi-server-url">Indirizzo del programma</label>'+
- '<input class="quote-field" id="preventivi-server-url" type="url" autocomplete="url" spellcheck="false" value="'+addr+'" aria-describedby="preventivi-server-help">'+
- '<p class="quote-muted" id="preventivi-server-help">PC principale: http://127.0.0.1:8768/ — altri PC: http://IP-DEL-PC-UFFICIO:8768/. Per l’accesso remoto servirà un indirizzo HTTPS protetto.</p>'+
- '<div class="quote-actions"><button class="btn primary" type="button" data-action="open-preventivi-original">Apri gestionale originale ↗</button>'+
- '<button class="btn" type="button" data-action="save-preventivi-address">Salva indirizzo</button></div>'+
- '<p class="quote-status" id="preventivi-server-status" role="status" aria-live="polite"></p>'+
- '</section>'+
- '<section class="quote-box"><h2>Le funzioni che manteniamo</h2><ul>'+
- '<li>Importazione e lettura PDF dei fornitori.</li>'+
- '<li>Serramenti, posizioni, misure e disegni tecnici.</li>'+
- '<li>Quantità, prezzi, ricarichi e gestione economica.</li>'+
- '<li>Preventivi PDF cliente con il layout Global Technology.</li>'+
- '<li>Archivio delle offerte, ricerca, modifiche e duplicazioni.</li>'+
- '<li>Utenti e password già configurati nel programma originale.</li>'+
- '</ul></section>'+
- '<section class="quote-box"><h2>Utilizzarlo dal computer dell’ufficio</h2>'+
- '<p>Avvia <strong>AVVIA_GESTIONALE.bat</strong> dal repository originale sul PC Windows dove si trova la cartella <strong>dati/</strong>. Apri la scheda Preventivi da quel PC oppure, se consentito dalla rete aziendale, da un collega sulla stessa LAN.</p>'+
- '<div class="quote-guide warning"><b>Nota:</b> questa demo su GitHub Pages non esegue Python. Il pulsante apre il server solo se è attivo e raggiungibile. Non pubblicare direttamente la porta 8768 su Internet.</div></section>'+
- '<section class="quote-box"><h2>I prossimi passi per metterlo online</h2>'+
- '<ul><li>Salvare una copia completa della cartella <strong>dati/</strong> del programma preventivi.</li>'+
- '<li>Avviare il server Python su un computer affidabile sempre acceso, o trasferirlo successivamente su un server.</li>'+
- '<li>Configurare un collegamento HTTPS tramite Cloudflare Tunnel con Cloudflare Access riservato ai collaboratori autorizzati.</li>'+
- '<li>Verificare accessi, backup, PDF dei fornitori, archivio e generazione PDF cliente con due utenti.</li></ul>'+
- '<p class="quote-muted">Preventivi e cantieri non condividono ancora automaticamente le registrazioni: l’integrazione dati avverrà in una fase successiva.</p></section>'+
- '</div>';
+ if(!window.GTQuotes||typeof window.GTQuotes.render!=='function')
+  return header('Preventivi','Modulo preventivi non caricato: aggiorna la pagina.');
+ return window.GTQuotes.render();
 }
-
 function render(){var out=({dashboard:dashboard,cantieri:cantieri,giornata:giornata,artigiani:artigiani,pagamenti:pagamentiArtigiani,scadenzario:scadenzario,contabilita:contabilita,leasing:leasingNoleggi,documenti:documents,bolle:bolleDDT,preventivi:preventivi})[view]();document.getElementById('content').innerHTML=out+'<div class="footer">GLOBAL TECHNOLOGY · PROTOTIPO DIMOSTRATIVO, NON SOFTWARE DEFINITIVO. Dati fittizi e salvataggio locale nel browser; nessun backend, login, database condiviso o gestione fiscale certificata.</div>';document.querySelectorAll('[data-nav]').forEach(function(el){el.classList.toggle('active',el.getAttribute('data-nav')===view);});}
 function f(label,name,type,value,extras){return '<div class="formgroup"><label for="f_'+name+'">'+label+'</label><input class="field wide" id="f_'+name+'" name="'+name+'" type="'+(type||'text')+'" value="'+esc(value==null?'':value)+'" '+(extras||'')+'></div>';}
 function selectField(label,name,opts,value){return '<div class="formgroup"><label for="f_'+name+'">'+label+'</label><select class="select wide" name="'+name+'" id="f_'+name+'">'+opts.map(function(k){return '<option value="'+esc(k[0])+'" '+(k[0]===value?'selected':'')+'>'+esc(k[1])+'</option>';}).join('')+'</select></div>';}
@@ -976,7 +906,7 @@ function validDemoBackup(data){
  if(!data.sites.every(function(s){return s&&typeof s.id==='string'&&typeof s.name==='string'&&s.name.length<=250;}))return false;
  if(!data.people.every(function(p){return p&&typeof p.id==='string'&&typeof p.name==='string';}))return false;
  if(!data.entries.every(function(e){return e&&typeof e.id==='string'&&typeof e.type==='string'&&typeof e.siteId==='string';}))return false;
- for(var key of ['leases','ddts','payables','payablePayments','attachments']){
+ for(var key of ['leases','ddts','payables','payablePayments','quotes','attachments']){
   if(data[key]!==undefined&&!Array.isArray(data[key]))return false;
   if(Array.isArray(data[key])&&data[key].length>40000)return false;
  }
@@ -987,10 +917,11 @@ function validDemoBackup(data){
  var billIds=new Set((data.payables||[]).map(function(b){return b.id;}));
  if(billIds.size!==(data.payables||[]).length)return false;
  if((data.payablePayments||[]).some(function(p){return !p||!billIds.has(p.billId)||!(Number(p.amount)>0);})){return false;}
- var ownerSets={site:sites,entry:entries,bill:billIds,lease:new Set((data.leases||[]).map(function(x){return x.id;})),ddt:new Set((data.ddts||[]).map(function(x){return x.id;}))};
+ var ownerSets={site:sites,entry:entries,bill:billIds,lease:new Set((data.leases||[]).map(function(x){return x.id;})),ddt:new Set((data.ddts||[]).map(function(x){return x.id;})),quote:new Set((data.quotes||[]).map(function(x){return x.id;}))};
+ if((data.quotes||[]).some(function(q){return !q||!Array.isArray(q.positions)||(q.siteId&&!sites.has(q.siteId));}))return false;
  var attachments=data.attachments||[];
  if(attachments.length>3000||new Set(attachments.map(function(a){return a.id;})).size!==attachments.length)return false;
- if(attachments.some(function(a){return !a||!ownerSets[a.ownerType]||!ownerSets[a.ownerType].has(a.ownerId)||!sites.has(a.siteId)||typeof a.name!=='string'||a.name.length>220;}))return false;
+ if(attachments.some(function(a){return !a||!ownerSets[a.ownerType]||!ownerSets[a.ownerType].has(a.ownerId)||!(sites.has(a.siteId)||(a.ownerType==='quote'&&a.siteId===''))||typeof a.name!=='string'||a.name.length>220;}))return false;
  return true;
 }
 function importDemo(){
@@ -1023,6 +954,7 @@ function importDemo(){
      ddts:Array.isArray(data.ddts)?data.ddts:[],
      payables:Array.isArray(data.payables)?data.payables:[],
      payablePayments:Array.isArray(data.payablePayments)?data.payablePayments:[],
+     quotes:Array.isArray(data.quotes)?data.quotes:[],
      attachments:[]
     });
     if(complete){
@@ -1129,14 +1061,15 @@ function attachmentOwnerLabel(meta){
  if(meta.ownerType==='bill')return 'Fattura / scadenza';
  if(meta.ownerType==='lease')return 'Leasing / noleggio';
  if(meta.ownerType==='ddt')return 'Bolla creata';
+ if(meta.ownerType==='quote')return 'Preventivo';
  return 'Giornale di cantiere';
 }
 function attachmentOwnerExists(kind,id){
- return !!(({entry:state.entries,bill:state.payables,site:state.sites,lease:state.leases,ddt:state.ddts})[kind]||[]).some(function(x){return x.id===id;});
+ return !!(({entry:state.entries,bill:state.payables,site:state.sites,lease:state.leases,ddt:state.ddts,quote:state.quotes})[kind]||[]).some(function(x){return x.id===id;});
 }
 function attachmentSite(kind,id){
  if(kind==='site')return id;
- var item=(({entry:state.entries,bill:state.payables,lease:state.leases,ddt:state.ddts})[kind]||[]).find(function(x){return x.id===id;});
+ var item=(({entry:state.entries,bill:state.payables,lease:state.leases,ddt:state.ddts,quote:state.quotes})[kind]||[]).find(function(x){return x.id===id;});
  return item?item.siteId:'';
 }
 function ownerAttachments(kind,id){
@@ -1258,12 +1191,14 @@ if(b.dataset.deleteEntry){deleteEntry(b.dataset.deleteEntry);return;}
 if(b.dataset.editEntry){var row=state.entries.find(function(e){return e.id===b.dataset.editEntry;});if(row&&row.billId){alert('Pagamento collegato a una fattura: usa lo Scadenzario per annullarlo o reinserirlo.');return;}addEntry(null,b.dataset.editEntry);return;}
 if(b.dataset.download){downloadAttachment(b.dataset.download);return;}
 var a=b.dataset.action;
-if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='add-bill')newPayable();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='export-data')exportDemo();else if(a==='import-data')importDemo();else if(a==='open-preventivi-original')managePreventiviAddress(true);else if(a==='save-preventivi-address')managePreventiviAddress(false);else if(a==='close-ledger'){selectedPerson=null;render();}
+if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='add-bill')newPayable();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='export-data')exportDemo();else if(a==='import-data')importDemo();else if(a==='close-ledger'){selectedPerson=null;render();}
 });
 document.addEventListener('change',function(e){if(e.target.id==='sitePicker'){siteId=e.target.value;render();}else if(e.target.id==='f_docSiteFilter'){docSiteFilter=e.target.value;render();}else if(e.target.id==='f_uploadSite'){siteId=e.target.value;render();}else if(e.target.id==='dayPicker'&&e.target.value){activeDate=e.target.value;month=activeDate.slice(0,7);render();}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+window.GTCRM={getState:function(){return state;},save:save,render:render,go:go,modal:modal,closeModal:closeModal,notify:notify,getSite:getSite,uid:uid,esc:esc,eur:eur,f:f,selectField:selectField,siteOpts:siteOpts,attachmentActions:attachmentActions,header:header,stat:stat,localDate:localDate};
 render();
 })();
 </script>
+<script src="./integrated-preventivi.js"></script>
 </body>
 </html>
