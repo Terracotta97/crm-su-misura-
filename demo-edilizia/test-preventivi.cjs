@@ -24,7 +24,8 @@ function action(button,url){
   return {msg:status.textContent,target};
 }
 assert.match(document.title,/Global Technology/);
-assert.match(main,/<a class="nav-extra" href="\.\/preventivi\/"[^>]+>[^<]*<span[^>]*>▣<\/span> Preventivi/);
+assert.match(main,/<button data-nav="preventivi"><span class="glyph">▣<\/span> Preventivi<\/button>/);
+assert.doesNotMatch(main,/<a class="nav-extra"[^>]*>[^<]*Preventivi/,'Il menu non deve più aprire una pagina esterna');
 assert.match(quote,/applicazione originale/i);
 assert.match(quote,/NON|non sincronizza automaticamente/i);
 assert.doesNotMatch(quote,/fetch\s*\(\s*['"]\/api/,'Il modulo non può chiamare un backend API inesistente');
@@ -48,7 +49,39 @@ for(const bad of [
   assert.equal(failed.target,'','Accettato indirizzo non sicuro: '+bad);
   assert.ok(status.className==='error','Manca il messaggio per indirizzo non valido: '+bad);
 }
+
+/* La voce Preventivi è ora una VERA pagina del menu laterale nella demo. */
+const mainDom=new JSDOM(main,{url:'https://demo-azienda.test/demo-edilizia/',runScripts:'dangerously',virtualConsole:v});
+mainDom.window.scrollTo=()=>{};
+const screen=mainDom.window.document;
+const menu=screen.querySelector('button[data-nav="preventivi"]');
+assert.ok(menu,'Voce Preventivi non presente come pagina del menu');
+menu.click();
+assert.match(screen.getElementById('content').textContent,/Gestionale preventivi originale|gestionale preventivi originale/i,'Pagina Preventivi non visualizzata');
+assert.ok(menu.classList.contains('active'),'Il menu Preventivi non risulta selezionato');
+assert.ok(screen.getElementById('preventivi-server-url'),'Campo indirizzo del programma mancante nella pagina di menu');
+assert.match(screen.getElementById('content').textContent,/Importazione e lettura PDF dei fornitori/i);
+assert.match(screen.getElementById('content').textContent,/I prossimi passi per metterlo online/i);
+let launched='';
+mainDom.window.HTMLAnchorElement.prototype.click=function(){launched=this.href;};
+const address=screen.getElementById('preventivi-server-url');
+address.value='http://192.168.1.80:8768/';
+screen.querySelector('[data-action="save-preventivi-address"]').click();
+assert.equal(mainDom.window.localStorage.getItem('global-technology-preventivi-server-url'),'http://192.168.1.80:8768/');
+assert.match(screen.getElementById('preventivi-server-status').textContent,/salvato/i);
+screen.querySelector('[data-nav="dashboard"]').click();
+menu.click();
+assert.equal(screen.getElementById('preventivi-server-url').value,'http://192.168.1.80:8768/','Indirizzo non ricordato dopo la navigazione');
+screen.querySelector('[data-action="open-preventivi-original"]').click();
+assert.equal(launched,'http://192.168.1.80:8768/','Pulsante di accesso non funziona');
+address.value='javascript:alert(1)';
+launched='';
+screen.querySelector('[data-action="open-preventivi-original"]').click();
+assert.equal(launched,'','URL non sicuro accettato');
+assert.ok(screen.getElementById('preventivi-server-status').classList.contains('error'),'Manca errore per indirizzo non valido');
+mainDom.window.close();
+
 assert.equal(document.querySelector('.back').getAttribute('href'),'../');
 assert.deepEqual(errors,[],'Errori del browser simulato');
 dom.window.close();
-console.log('OK: pagina Preventivi originale, collegamento dal menu, IP LAN e localhost, salvataggio indirizzo, blocco URL non consentiti.');
+console.log('OK: Preventivi come pagina del menu, collegamento all’app Python originale, IP LAN, salvataggio indirizzo e blocco URL non consentiti.');
