@@ -74,7 +74,7 @@ menu.click();
 assert.equal(screen.getElementById('preventivi-server-url').value,'http://192.168.1.80:8768/','Indirizzo non ricordato dopo la navigazione');
 screen.querySelector('[data-action="open-preventivi-original"]').click();
 assert.equal(launched,'http://192.168.1.80:8768/','Pulsante di accesso non funziona');
-address.value='javascript:alert(1)';
+screen.getElementById('preventivi-server-url').value='javascript:alert(1)';
 launched='';
 screen.querySelector('[data-action="open-preventivi-original"]').click();
 assert.equal(launched,'','URL non sicuro accettato');
