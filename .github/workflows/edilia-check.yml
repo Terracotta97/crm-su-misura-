@@ -49,6 +49,8 @@ jobs:
           }
           console.log('EDILIA OK: sintassi valida e tutte le sezioni navigabili');
           NODE
+      - name: Controlla sintassi Preventivi integrati
+        run: node --check demo-edilizia/integrated-preventivi.js
       - name: Test salvataggi reali con browser simulato
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --prefix demo-edilizia jsdom@26 fake-indexeddb@6
