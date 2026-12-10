@@ -27,3 +27,47 @@
 @media(max-width:1100px){.gtq-row{grid-template-columns:minmax(150px,1fr) 80px 105px auto}.gtq-row>:nth-child(3),.gtq-row>:nth-child(5){display:none}}
 @media(max-width:760px){.gtq-grid{grid-template-columns:1fr}.gtq-row{grid-template-columns:minmax(0,1fr) auto}.gtq-row.gtq-head,.gtq-row>:nth-child(2),.gtq-row>:nth-child(3),.gtq-row>:nth-child(4),.gtq-row>:nth-child(5){display:none}.gtq-position{grid-template-columns:minmax(0,1fr) auto}.gtq-position>:nth-child(2){display:none}.gtq-actions{flex-direction:column;align-items:flex-end}}
 @media print{body:has(#gtqPrintModal) .app{display:none!important}body:has(#gtqPrintModal) #modal-root{display:block!important}#gtqPrintModal{position:static!important;padding:0!important;background:white!important;display:block!important}#gtqPrintModal .dialog{width:100%!important;max-height:none!important;overflow:visible!important;box-shadow:none!important}#gtqPrintModal .dialog-h,#gtqPrintModal .dialog-f{display:none!important}#gtqPrintModal .dialog-b{padding:0!important;overflow:visible!important}.gtq-paper{padding:0!important}}
+
+
+/* Flusso rapido: come il preventivatore originale, campi direttamente nella pagina */
+.gtq-compact-note{font-size:12px;color:#637c96;line-height:1.55;margin:9px 0 16px}
+.gtq-search-label{display:block;color:#56708c;font-size:12px;font-weight:650;margin:2px 0 7px}
+.gtq-search{display:block;width:min(450px,100%);border:1px solid #d5e0ed;background:white;border-radius:9px;padding:12px;margin:0 0 12px;color:#163959;font-size:13px}
+.gtq-row[hidden]{display:none!important}
+.gtq-quick{margin-bottom:15px}
+.gtq-quick .panel-head{align-items:center}
+.gtq-autosave{font-size:12px;font-weight:700;color:#0c806f}
+.gtq-inline-head{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.gtq-field{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;color:#526b85;font-size:11px;font-weight:700}
+.gtq-field>span{display:block}
+.gtq-field input,.gtq-field select,.gtq-field textarea{width:100%;min-width:0;border:1px solid #cbd9ea;border-radius:9px;padding:10px 11px;background:#fff;color:#143653;font-size:13px;box-shadow:none;outline-offset:3px}
+.gtq-field input:focus,.gtq-field select:focus,.gtq-field textarea:focus{border-color:#2371c0;outline:2px solid #b1d5ff}
+.gtq-inline-pos{background:#fbfdff;border:1px solid #dce8f4;border-radius:12px;padding:15px 16px;margin:13px 0}
+.gtq-inline-heading{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.gtq-inline-heading>strong{color:#133c79;font-size:13px}
+.gtq-position-value{font-size:16px;font-weight:850;font-variant-numeric:tabular-nums;color:#123e7c;margin-left:auto}
+.gtq-inline-fields{display:grid;grid-template-columns:repeat(5,minmax(95px,1fr));gap:10px}
+.gtq-inline-fields .gtq-field:nth-child(2){grid-column:span 2}
+.gtq-extras{margin-top:13px;border-top:1px solid #e4edf7;padding-top:12px}
+.gtq-extras summary{color:#315e97;cursor:pointer;font-size:12px;font-weight:750;margin-bottom:12px}
+.gtq-extras>.gtq-field{margin:12px 0 0}
+.gtq-summary{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;box-shadow:0 4px 18px rgba(13,54,104,.09);background:white;border:1px solid #dce9f5;border-radius:12px;margin:10px 0 17px;overflow:hidden}
+.gtq-summary>div{padding:13px 16px;border-right:1px solid #e4edf7;display:flex;flex-direction:column;gap:4px}
+.gtq-summary>div:last-child{border-right:0;background:#f0f6ff}
+.gtq-summary span{font-size:11px;color:#71869b}
+.gtq-summary strong{font-size:16px;color:#174b90;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gtq-summary-mini{text-align:right;border-top:1px solid #e4e9f1;margin-top:12px;padding:14px 5px 0;color:#4c6782;font-size:13px}
+.gtq-summary-mini strong{color:#174b90;font-size:17px}
+@media(max-width:1100px){
+.gtq-inline-fields{grid-template-columns:repeat(3,minmax(100px,1fr))}
+.gtq-inline-head{grid-template-columns:repeat(2,minmax(130px,1fr))}
+}
+@media(max-width:650px){
+.gtq-inline-head,.gtq-inline-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gtq-inline-fields .gtq-field:nth-child(2){grid-column:1/-1}
+.gtq-inline-pos{padding:12px}
+.gtq-position-value{margin-left:0}
+.gtq-summary strong{font-size:13px}
+.gtq-summary>div{padding:10px}
+.gtq-autosave{font-size:10px}
+}
