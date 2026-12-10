@@ -42,7 +42,7 @@ jobs:
             ['giornata','Registro giornaliero'],
             ['artigiani','Artigiani e personale'],
             ['contabilita','Contabilità cantieri'],
-            ['documenti','Archivio documentale']
+            ['documenti','Archivio allegati']
           ]){
             clickNav(id);
             if(!elements.content.innerHTML.includes(snippet))throw new Error('Schermata non funzionante: '+id);
