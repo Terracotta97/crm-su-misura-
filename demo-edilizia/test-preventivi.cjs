@@ -1,87 +1,103 @@
 'use strict';
-/* Il modulo Preventivi lancia il gestionale Python originale sulla rete locale.
- * Non deve presentare funzioni cloud inesistenti e non deve contenere codice privato.
- */
+/* Regressioni: preventivi davvero nello stesso gestionale e negli stessi dati demo. */
 const fs=require('node:fs');
-const assert=require('node:assert/strict');
 const path=require('node:path');
+const assert=require('node:assert/strict');
 const {JSDOM,VirtualConsole}=require('jsdom');
-const main=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
-const quote=fs.readFileSync(path.join(__dirname,'preventivi','index.html'),'utf8');
-const errors=[];
-const v=new VirtualConsole();
-v.on('jsdomError',e=>errors.push(e.message));
-const dom=new JSDOM(quote,{url:'https://demo-azienda.test/demo-edilizia/preventivi/',runScripts:'dangerously',virtualConsole:v});
-const {document}=dom.window;
-const input=document.getElementById('serverUrl');
-assert.ok(input,'Indirizzo gestionale mancante');
-const status=document.getElementById('message');
-let target='';
-dom.window.HTMLAnchorElement.prototype.click=function(){target=this.href;};
-function action(button,url){
-  input.value=url;target='';
-  document.getElementById(button).click();
-  return {msg:status.textContent,target};
-}
-assert.match(document.title,/Global Technology/);
-assert.match(main,/<button data-nav="preventivi"><span class="glyph">▣<\/span> Preventivi<\/button>/);
-assert.doesNotMatch(main,/<a class="nav-extra"[^>]*>[^<]*Preventivi/,'Il menu non deve più aprire una pagina esterna');
-assert.match(quote,/applicazione originale/i);
-assert.match(quote,/NON|non sincronizza automaticamente/i);
-assert.doesNotMatch(quote,/fetch\s*\(\s*['"]\/api/,'Il modulo non può chiamare un backend API inesistente');
-const ok=action('openServer','http://127.0.0.1:8768/');
-assert.equal(ok.target,'http://127.0.0.1:8768/','Non si apre il server locale');
-const office=action('saveServer','http://192.168.1.45:8768/');
-assert.match(office.msg,/salvato/i);
-assert.equal(dom.window.localStorage.getItem('global-technology-preventivi-server-url'),'http://192.168.1.45:8768/');
-assert.equal(action('openServer','http://10.1.0.20:8768/').target,'http://10.1.0.20:8768/');
-assert.equal(action('openServer','http://172.16.0.20:8768/').target,'http://172.16.0.20:8768/');
-assert.equal(action('openServer','https://preventivi.example.com/').target,'https://preventivi.example.com/');
-for(const bad of [
- 'javascript:alert(1)',
- 'file:///etc/passwd',
- 'http://example.com:8768/',
- 'http://localhost:9000/',
- 'http://foo:password@192.168.1.45:8768/',
- 'http://192.168.1.45:8768/api/delete'
-]){
-  const failed=action('openServer',bad);
-  assert.equal(failed.target,'','Accettato indirizzo non sicuro: '+bad);
-  assert.ok(status.className==='error','Manca il messaggio per indirizzo non valido: '+bad);
-}
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const moduleJs=fs.readFileSync(path.join(__dirname,'integrated-preventivi.js'),'utf8');
+const v=new VirtualConsole(),runtimeErrors=[];
+v.on('jsdomError',e=>runtimeErrors.push(e.message));
+const dom=new JSDOM(html,{url:'https://demo.example/demo-edilizia/',runScripts:'dangerously',virtualConsole:v});
+const w=dom.window,d=w.document;
+w.scrollTo=()=>{};
+w.alert=s=>{throw Error('Alert inatteso: '+s);};
+w.confirm=()=>true;
+w.eval(moduleJs);
+function click(query){const el=d.querySelector(query);assert.ok(el,'Non trovato: '+query);el.click();return el;}
+function fill(name,val){const f=d.getElementById('modalForm');assert.ok(f,'Form non aperto');const el=f.elements.namedItem(name);assert.ok(el,'Campo '+name+' mancante');el.value=String(val);el.dispatchEvent(new w.Event('change',{bubbles:true}));}
+async function submit(){const f=d.getElementById('modalForm');assert.ok(f);assert.equal(f.reportValidity(),true,'Form non valido');click('#modalForm button[type=submit]');await new Promise(r=>setTimeout(r,0));assert.equal(d.getElementById('modalForm'),null,'Salvataggio non ha chiuso il popup');}
+function data(){let v=JSON.parse(w.localStorage.getItem('edilia-demo-v1'));assert.ok(v);return v;}
+function fmt(x){return Number(x.toFixed(2));}
+(async()=>{
+  assert.ok(d.querySelector('button[data-nav=preventivi]'),'La voce Preventivi non è nel menu');
+  assert.equal(typeof w.GTQuotes.price,'function');
+  click('[data-nav=preventivi]');
+  assert.match(d.getElementById('content').textContent,/Archivio preventivi/);
+  assert.equal(data().quotes.length,0);
 
-/* La voce Preventivi è ora una VERA pagina del menu laterale nella demo. */
-const mainDom=new JSDOM(main,{url:'https://demo-azienda.test/demo-edilizia/',runScripts:'dangerously',virtualConsole:v});
-mainDom.window.scrollTo=()=>{};
-const screen=mainDom.window.document;
-const menu=screen.querySelector('button[data-nav="preventivi"]');
-assert.ok(menu,'Voce Preventivi non presente come pagina del menu');
-menu.click();
-assert.match(screen.getElementById('content').textContent,/Gestionale preventivi originale|gestionale preventivi originale/i,'Pagina Preventivi non visualizzata');
-assert.ok(menu.classList.contains('active'),'Il menu Preventivi non risulta selezionato');
-assert.ok(screen.getElementById('preventivi-server-url'),'Campo indirizzo del programma mancante nella pagina di menu');
-assert.match(screen.getElementById('content').textContent,/Importazione e lettura PDF dei fornitori/i);
-assert.match(screen.getElementById('content').textContent,/I prossimi passi per metterlo online/i);
-let launched='';
-mainDom.window.HTMLAnchorElement.prototype.click=function(){launched=this.href;};
-const address=screen.getElementById('preventivi-server-url');
-address.value='http://192.168.1.80:8768/';
-screen.querySelector('[data-action="save-preventivi-address"]').click();
-assert.equal(mainDom.window.localStorage.getItem('global-technology-preventivi-server-url'),'http://192.168.1.80:8768/');
-assert.match(screen.getElementById('preventivi-server-status').textContent,/salvato/i);
-screen.querySelector('[data-nav="dashboard"]').click();
-menu.click();
-assert.equal(screen.getElementById('preventivi-server-url').value,'http://192.168.1.80:8768/','Indirizzo non ricordato dopo la navigazione');
-screen.querySelector('[data-action="open-preventivi-original"]').click();
-assert.equal(launched,'http://192.168.1.80:8768/','Pulsante di accesso non funziona');
-screen.getElementById('preventivi-server-url').value='javascript:alert(1)';
-launched='';
-screen.querySelector('[data-action="open-preventivi-original"]').click();
-assert.equal(launched,'','URL non sicuro accettato');
-assert.ok(screen.getElementById('preventivi-server-status').classList.contains('error'),'Manca errore per indirizzo non valido');
-mainDom.window.close();
+  click('[data-qaction=new]');
+  fill('number','GT-2026-001');fill('name','Fornitura infissi Villa Rossi');
+  fill('client','Famiglia Rossi');fill('vat_mode','auto_addons');
+  await submit();
+  let q=data().quotes[0];assert.ok(q);assert.equal(q.number,'GT-2026-001');
+  assert.match(d.getElementById('content').textContent,/Fornitura infissi Villa Rossi/);
 
-assert.equal(document.querySelector('.back').getAttribute('href'),'../');
-assert.deepEqual(errors,[],'Errori del browser simulato');
-dom.window.close();
-console.log('OK: Preventivi come pagina del menu, collegamento all’app Python originale, IP LAN, salvataggio indirizzo e blocco URL non consentiti.');
+  click('[data-qaction=add-pos]');
+  fill('supplier','D&V');fill('description','Finestra scorrevole 1200×1500');
+  fill('cost','1000');fill('supplier_discount','20');fill('quantity','2');
+  fill('pricing_mode','percent');fill('markup','30');
+  fill('extra_desc_0','Posa in opera');fill('extra_amount_0','120');fill('extra_mode_0','each');
+  await submit();
+  q=data().quotes[0];assert.equal(q.positions.length,1);
+  let p=q.positions[0];
+  let calc=w.GTQuotes.price(p);
+  assert.equal(calc.net,1600,'Netto fornitore: 1000 - 20% × 2 = 1600');
+  assert.equal(calc.supply,2080,'Ricarico 30% su fornitura netta');
+  assert.equal(calc.extras,240,'Posa 120 euro per ciascuna delle 2 unità');
+  assert.equal(calc.total,2320);
+  let vat=w.GTQuotes.vat(q);assert.equal(vat.subtotal,2320);
+  assert.equal(vat.vat,481.6,'IVA 22% sulle forniture e 10% sulle pose');
+  assert.equal(vat.gross,2801.6);
+
+  // Modifica la stessa posizione senza perdere il collegamento.
+  click('[data-qposition="0"]');fill('pricing_mode','fixed');fill('markup_eur','200');await submit();
+  q=data().quotes[0];assert.equal(w.GTQuotes.price(q.positions[0]).supply,1800);
+  click('[data-qposition="0"]');fill('pricing_mode','target');fill('target_price','2400');await submit();
+  q=data().quotes[0];assert.equal(w.GTQuotes.price(q.positions[0]).supply,2400);
+
+  // Salva & riapri la stessa offerta dal menu; non un link Python esterno.
+  click('[data-qaction=back]');
+  assert.match(d.getElementById('content').textContent,/Archivio preventivi/);
+  click('[data-qopen="'+q.id+'"]');
+  assert.match(d.getElementById('content').textContent,/Posizioni dell’offerta/);
+
+  // Preventivo accettato -> nuovo cantiere, nessun costo fittizio.
+  click('[data-qaction=edit]');fill('status','accettato');await submit();
+  let before=data(),countSites=before.sites.length,countEntries=before.entries.length;
+  click('[data-qaction=create-site]');
+  let after=data(),site=after.sites.find(s=>s.quoteId===q.id);
+  assert.ok(site,'Cantiere non creato dal preventivo');
+  assert.equal(after.sites.length,countSites+1);
+  assert.equal(after.entries.length,countEntries,'La creazione del cantiere non deve aggiungere spese');
+  assert.equal(after.quotes[0].siteId,site.id);
+  assert.equal(site.contract,2640,'Contratto usa imponibile (2400 + 240), non IVA');
+
+  // Riapri Cantieri: il cantiere nuovo deve essere visibile dentro lo stesso CRM.
+  click('[data-nav=cantieri]');
+  assert.match(d.getElementById('content').textContent,/Fornitura infissi Villa Rossi/);
+  click('[data-nav=preventivi]');
+
+  // Duplicare l'offerta deve lasciar intatto il cantiere originale e creare una bozza.
+  click('[data-qaction=copy]');
+  after=data();assert.equal(after.quotes.length,2);
+  assert.equal(after.quotes[1].status,'bozza');assert.equal(after.quotes[1].siteId,'');
+  assert.equal(after.quotes[0].siteId,site.id);
+
+  // Anteprima PDF dimostrativo azionabile, senza fingere il PDF tecnico originale.
+  let printed=false;w.print=()=>{printed=true;};
+  click('[data-qaction=preview]');
+  assert.ok(d.querySelector('#gtqPrintModal'));
+  assert.match(d.querySelector('.gtq-paper').textContent,/FAC-SIMILE DIMOSTRATIVO/);
+  click('#gtqPrint');assert.ok(printed);
+  click('#gtqCancel');
+
+  // Il backup dell'insieme dei dati include anche i preventivi.
+  click('[data-nav=dashboard]');
+  assert.equal(data().quotes.length,2);
+  assert.equal(typeof data().quotes[1].positions[0].cost,'string');
+
+  assert.deepEqual(runtimeErrors,[],'Errori runtime browser');
+  dom.window.close();
+  console.log('OK: Preventivi integrati, preventivo/posizioni/ricarichi/IVA, stampa PDF demo, cantiere e archivio CRM condiviso.');
+})().catch(err=>{console.error(err);process.exitCode=1;});
