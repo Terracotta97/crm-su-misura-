@@ -21,11 +21,11 @@ La demo è composta da un solo file HTML autonomo, senza bisogno di installazion
 - **Pagamenti artigiani:** filtro tra lavorazioni ancora da saldare e pagamenti già effettuati, storico per artigiano, acconti e saldo aggiornato anche quando registri pagamenti da fatture nello scadenzario.
 - **Scadenzario e fatture:** gestione centralizzata di fatture di materiali, artigiani, servizi e noleggi; scadenze future/scadute/pagate, acconti e pagamenti parziali, collegamento a costi già registrati per non contabilizzarli due volte, promemoria leasing e DDT senza scadenza associata.
 - **Contabilità per cantiere:** contratto, varianti, spese per categoria, margine provvisorio e pagamenti; fatture collegate a costi già registrati senza doppio conteggio.
-- **Documenti ricevuti:** DDT cartacei fotografati, PDF, fatture e ricevute allegabili alle registrazioni.
+- **Documenti e allegati:** carica più PDF/foto per cantiere, giornata, fattura, noleggio e DDT creato. Archivio consultabile, con anteprima, download ed eliminazione, e filtro per cantiere.
 - **Leasing e noleggi:** contratti con ditta, mezzo, cantiere collegato, canone, periodicità, date, prossima scadenza, rata pagata e storico dei costi. Le scadenze future non generano costi automatici.
 - **Bolle / DDT da creare:** nuovo menu per redigere documenti dimostrativi con progressivo annuale, destinatario, cantiere, causale, trasporto e più righe materiale. Anteprima e stampa / salva in PDF dal browser, con dicitura fac-simile.
 - **Dimostrazione funzionante:** le registrazioni rimangono nella memoria del browser (localStorage); eventuali PDF/foto rimangono in IndexedDB, se disponibile.
-- **Backup demo:** pulsanti dalla dashboard per esportare e importare dati JSON di prova. **I PDF e le fotografie non sono compresi nel backup.** L'importazione sostituisce gli attuali dati del browser solo dopo conferma.
+- **Backup completo:** pulsanti dalla dashboard per esportare e importare un JSON contenente **registrazioni, PDF e fotografie**. Limite dimostrativo di 15 MB per file e 28 MB di allegati totali per backup. L'importazione sostituisce i dati nel browser dopo conferma; il file non è cifrato.
 
 ### Prova in 60 secondi
 
@@ -39,8 +39,9 @@ La demo è composta da un solo file HTML autonomo, senza bisogno di installazion
 8. Apri **Pagamenti artigiani** per distinguere quanto è già stato versato da quanto resta da saldare. Se paghi una fattura di subappalto nello scadenzario, ritroverai il pagamento anche nell'artigiano.
 9. Apri **Leasing e noleggi**, aggiungi un contratto e registra una rata: il costo compare sul cantiere associato.
 10. Apri **Bolle / DDT da creare**, compila una bolla con i materiali e apri l'anteprima per salvarla in PDF tramite la stampa del browser.
-11. Dal **Cruscotto generale** prova **Esporta backup demo** per salvare tutte le registrazioni (senza allegati).
-12. Premi **Ripristina esempi** per ricominciare.
+11. Apri **Documenti e allegati**, seleziona il cantiere, carica una foto o un PDF di prova, ricarica la pagina e scarica di nuovo il documento.
+12. Dal **Cruscotto generale** prova **Esporta backup completo**: il JSON include anche gli allegati. Dopo aver ripristinato gli esempi, usa **Importa backup**.
+13. Premi **Ripristina esempi** per ricominciare: cancella anche gli allegati locali, quindi esporta prima un backup.
 
 ## Limiti intenzionali
 
@@ -70,3 +71,11 @@ Questo progetto è ospitato esclusivamente nel branch `demo-gestionale-edilizia`
 - **Cancellazione:** le voci di costo già associate a fatture non sono eliminabili direttamente dal giornale cantiere. Prima va rimossa la fattura associata, e non si possono eliminare fatture con pagamenti registrati.
 
 **Importante:** il prototipo non invia bonifici, non emette fatture fiscali e produce solo fac-simile DDT, non documenti ufficiali. Il repository è pubblico: non inserire dati aziendali autentici né credenziali.
+
+## Documenti e limiti della demo
+
+I file vengono memorizzati soltanto nell'IndexedDB del browser con i metadati collegati al gestionale. Ricaricando la pagina **nello stesso browser e sullo stesso dispositivo** possono essere recuperati, salvo che l'utente cancelli i dati del sito, il browser applichi politiche di pulizia o lo storage sia limitato. Una modalità privata/incognito può non conservarli.
+
+Le funzioni di upload accettano PDF e fotografie (JPG, PNG, WEBP, HEIC/HEIF, GIF), fino a 15 MB per file. Le anteprime HEIC dipendono dal browser; il download del file originale resta disponibile. Il backup include gli allegati fino a 28 MB totali. Se un file manca o il backup supera tale limite, il sistema **non esporta un archivio incompleto senza avvertire**.
+
+**Non usare il prototipo per documenti e dati aziendali autentici.** Per avviarlo davvero servono login e ruoli, server, database condiviso, Cloudflare R2 privato per gli allegati, autorizzazioni per cantiere, backup verificabili e audit. Il vecchio UNICA CRM va mantenuto separato.
