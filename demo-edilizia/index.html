@@ -315,6 +315,7 @@ function documents(){
  var all=state.attachments.slice().filter(function(a){return docSiteFilter==='tutti'||a.siteId===docSiteFilter;}).sort(function(a,b){return (b.addedAt||'').localeCompare(a.addedAt||'');});
  var siteOptions=[['tutti','Tutti i cantieri']].concat(state.sites.map(function(s){return [s.id,s.name];}));
  var filter=selectField('Filtra per cantiere','docSiteFilter',siteOptions,docSiteFilter);
+ var uploadPicker=selectField('Cantiere per il nuovo allegato','uploadSite',state.sites.map(function(z){return [z.id,z.name];}),siteId);
  var rows=all.map(function(a){
   var site=getSite(a.siteId);
   return '<tr><td><button class="link strong" data-preview-file="'+esc(a.id)+'">'+esc(a.name)+'</button><div class="tiny muted">'+(a.size?num(a.size/1024)+' KB':'Dimensione non disponibile')+'</div></td>'+
@@ -325,11 +326,11 @@ function documents(){
  var registeredRows=registered.slice(0,30).map(function(e){return '<tr><td>'+esc(fmtDate(e.date,true))+'</td><td>'+esc((getSite(e.siteId)||{}).name||'—')+'</td><td>'+esc((e.docType||'Documento').toUpperCase()+' '+(e.docNumber||''))+'</td><td>'+esc(e.description||'')+'</td><td>'+attachmentActions('entry',e.id)+'</td></tr>';}).join('');
  var bills=state.payables.filter(function(b){return docSiteFilter==='tutti'||b.siteId===docSiteFilter;}).slice().sort(function(a,b){return b.issueDate.localeCompare(a.issueDate);}).slice(0,30);
  var billRows=bills.map(function(b){return '<tr><td>'+esc(fmtDate(b.issueDate,true))+'</td><td>'+esc((getSite(b.siteId)||{}).name||'—')+'</td><td>'+esc(b.documentNumber||'Senza numero')+'</td><td>'+esc(b.supplier)+'</td><td>'+attachmentActions('bill',b.id)+'</td></tr>';}).join('');
- var choice=docSiteFilter==='tutti'?siteId:docSiteFilter;
+ var choice=siteId;
  return header('Documenti e allegati','PDF e foto di bolle cartacee, fatture e documenti cantiere.','<button class="btn primary" data-upload-kind="site" data-upload-id="'+esc(choice)+'">＋ Carica PDF / foto</button>')+
  '<div class="file-note" style="margin-bottom:17px"><b>Archivio soltanto in questo browser.</b> I PDF e le foto non vengono trasferiti al server. Per conservarli e portarli su un altro dispositivo usa il backup completo con allegati dalla dashboard. Non caricare documenti aziendali reali nella demo pubblica.</div>'+
  '<section class="panel"><div class="panel-head"><h2>Archivio allegati · '+all.length+' file</h2><span class="tiny muted">15 MB per file</span></div>'+
- '<div style="max-width:440px;margin-bottom:12px">'+filter+'</div>'+
+ '<div class="form-row" style="margin-bottom:14px"><div>'+filter+'</div><div>'+uploadPicker+'</div></div>'+
  '<div class="table-wrap"><table class="data-table attachment-table"><thead><tr><th>Nome file</th><th>Cantiere</th><th>Tipo</th><th>Caricato</th><th>Azioni</th></tr></thead><tbody>'+
  (rows||'<tr><td colspan="5"><div class="empty-state">Nessun PDF o foto caricato in questa demo.</div></td></tr>')+'</tbody></table></div></section>'+
  panel('Bolle e documenti di cantiere','<div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Cantiere</th><th>Tipo</th><th>Descrizione</th><th>Allegati</th></tr></thead><tbody>'+
@@ -1164,7 +1165,7 @@ if(b.dataset.download){downloadAttachment(b.dataset.download);return;}
 var a=b.dataset.action;
 if(a==='add-site')addSite();else if(a==='add-lease')addLease();else if(a==='add-ddt')ddtEditor();else if(a==='add-bill')newPayable();else if(a==='new-artisan-payment')addEntry('pagamento');else if(a==='add-person')addPerson();else if(a==='add-entry')addEntry('presenza');else if(a==='add-document')addEntry('fattura');else if(a==='today'){activeDate=localDate(new Date());month=activeDate.slice(0,7);render();}else if(a==='reset')reset();else if(a==='export-data')exportDemo();else if(a==='import-data')importDemo();else if(a==='close-ledger'){selectedPerson=null;render();}
 });
-document.addEventListener('change',function(e){if(e.target.id==='sitePicker'){siteId=e.target.value;render();}else if(e.target.id==='f_docSiteFilter'){docSiteFilter=e.target.value;render();}else if(e.target.id==='dayPicker'&&e.target.value){activeDate=e.target.value;month=activeDate.slice(0,7);render();}});
+document.addEventListener('change',function(e){if(e.target.id==='sitePicker'){siteId=e.target.value;render();}else if(e.target.id==='f_docSiteFilter'){docSiteFilter=e.target.value;render();}else if(e.target.id==='f_uploadSite'){siteId=e.target.value;render();}else if(e.target.id==='dayPicker'&&e.target.value){activeDate=e.target.value;month=activeDate.slice(0,7);render();}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
 render();
 })();
