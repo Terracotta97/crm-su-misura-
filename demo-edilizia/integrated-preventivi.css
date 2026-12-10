@@ -1,0 +1,29 @@
+
+/* Preventivi integrati: stesso menu, stesso backup e stessi cantieri */
+.gtq-row{display:grid;grid-template-columns:minmax(170px,1.5fr) 85px minmax(100px,1fr) 100px 120px auto;gap:12px;padding:14px 9px;border-bottom:1px solid #e6edf6;align-items:center}
+.gtq-row.gtq-head{background:#f5f8fc;font-size:10px;font-weight:800;letter-spacing:.07em;color:#798ca1;text-transform:uppercase}
+.gtq-row:last-child,.gtq-position:last-child{border-bottom:0}
+.gtq-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}
+.gtq-info,.gtq-warning{margin:0 0 15px;padding:13px 15px;border:1px solid #cfe0fa;background:#edf5ff;border-radius:10px;color:#355c90;font-size:12px;line-height:1.6}
+.gtq-warning{background:#fff8e9;border-color:#f1ddac;color:#79541c}
+.gtq-position{display:grid;grid-template-columns:minmax(165px,1fr) 130px auto;gap:13px;align-items:center;padding:15px 9px;border-bottom:1px solid #e6edf6}
+.gtq-position h3{margin:5px 0 7px;font-size:14px;color:#143a77}
+.gtq-position p{margin:0}
+.gtq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.gtq-box{border:1px solid #e0e9f4;background:white;padding:22px;border-radius:14px}
+.gtq-box h2{color:#143a77;font-size:16px;margin:0 0 11px}
+.gtq-box p{font-size:12px;line-height:1.65;color:#5a718a}
+.gtq-paper{padding:26px 33px;background:white;color:#1b2c43;font-size:12px}
+.gtq-paper header{border-bottom:2px solid #13448a;padding-bottom:15px;margin-bottom:20px}
+.gtq-paper header h1{font-size:23px;margin:0;color:#073986}
+.gtq-paper header p{font-size:10px;letter-spacing:.11em}
+.gtq-paper h2{font-size:19px;color:#143a77}
+.gtq-paper h3{font-size:14px;color:#143a77}
+.gtq-print-item{border-top:1px solid #e1e9f3;padding-top:12px;margin-top:20px;break-inside:avoid}
+.gtq-print-line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #e8edf5}
+.gtq-print-total{border-top:2px solid #123f80;margin-top:22px;padding-top:12px}
+.gtq-print-total .gtq-print-line:last-child{border-top:2px solid #123f80;font-size:15px}
+.gtq-disclaimer{margin-top:22px;padding:10px;border:1px solid #ddb771;background:#fff8e9;font-size:10px}
+@media(max-width:1100px){.gtq-row{grid-template-columns:minmax(150px,1fr) 80px 105px auto}.gtq-row>:nth-child(3),.gtq-row>:nth-child(5){display:none}}
+@media(max-width:760px){.gtq-grid{grid-template-columns:1fr}.gtq-row{grid-template-columns:minmax(0,1fr) auto}.gtq-row.gtq-head,.gtq-row>:nth-child(2),.gtq-row>:nth-child(3),.gtq-row>:nth-child(4),.gtq-row>:nth-child(5){display:none}.gtq-position{grid-template-columns:minmax(0,1fr) auto}.gtq-position>:nth-child(2){display:none}.gtq-actions{flex-direction:column;align-items:flex-end}}
+@media print{body:has(#gtqPrintModal) .app{display:none!important}body:has(#gtqPrintModal) #modal-root{display:block!important}#gtqPrintModal{position:static!important;padding:0!important;background:white!important;display:block!important}#gtqPrintModal .dialog{width:100%!important;max-height:none!important;overflow:visible!important;box-shadow:none!important}#gtqPrintModal .dialog-h,#gtqPrintModal .dialog-f{display:none!important}#gtqPrintModal .dialog-b{padding:0!important;overflow:visible!important}.gtq-paper{padding:0!important}}
