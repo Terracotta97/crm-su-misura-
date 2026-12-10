@@ -269,4 +269,5 @@ document.addEventListener('click',function(ev){
  else if(a==='delete')remove();
 });
 window.GTQuotes={render:render,price:price,vat:vat,ready:ready};
+if(window.location.hash==='#preventivi')C.go('preventivi');
 })();
