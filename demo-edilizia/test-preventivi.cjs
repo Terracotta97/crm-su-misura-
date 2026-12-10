@@ -26,19 +26,38 @@ function fmt(x){return Number(x.toFixed(2));}
   assert.match(d.getElementById('content').textContent,/Archivio preventivi/);
   assert.equal(data().quotes.length,0);
 
-  click('[data-qaction=new]');
-  fill('number','GT-2026-001');fill('name','Fornitura infissi Villa Rossi');
-  fill('client','Famiglia Rossi');fill('vat_mode','auto_addons');
-  await submit();
+  // Creare un preventivo e modificarne i dati senza aprire una finestra.
+  click('[data-qaction=quick-new]');
+  assert.equal(d.getElementById('modalForm'),null,'La bozza rapida non deve aprire un popup');
+  function quick(field,value){
+    const el=d.querySelector('[data-qhead="'+field+'"]');assert.ok(el,'Campo diretto mancante: '+field);
+    el.value=String(value);el.dispatchEvent(new w.Event('input',{bubbles:true}));return el;
+  }
+  function quickPos(field,value){
+    const el=d.querySelector('[data-qpos="0"][data-qkey="'+field+'"]');
+    assert.ok(el,'Campo posizione diretta mancante: '+field);
+    el.value=String(value);el.dispatchEvent(new w.Event('input',{bubbles:true}));return el;
+  }
+  quick('number','GT-2026-001');
+  quick('name','Fornitura infissi Villa Rossi');
+  quick('client','Famiglia Rossi');
+  quick('vat_mode','auto_addons');
+  assert.match(d.querySelector('[data-gtq-save-indicator]').textContent,/Salvato automaticamente/);
   let q=data().quotes[0];assert.ok(q);assert.equal(q.number,'GT-2026-001');
   assert.match(d.getElementById('content').textContent,/Fornitura infissi Villa Rossi/);
 
-  click('[data-qaction=add-pos]');
-  fill('supplier','D&V');fill('description','Finestra scorrevole 1200×1500');
-  fill('cost','1000');fill('supplier_discount','20');fill('quantity','2');
-  fill('pricing_mode','percent');fill('markup','30');
-  fill('extra_desc_0','Posa in opera');fill('extra_amount_0','120');fill('extra_mode_0','each');
-  await submit();
+  click('[data-qaction=quick-pos]');
+  assert.equal(d.getElementById('modalForm'),null,'La posizione rapida non deve aprire un popup');
+  quickPos('supplier','D&V');
+  quickPos('description','Finestra scorrevole 1200×1500');
+  quickPos('cost','1000');
+  quickPos('supplier_discount','20');
+  quickPos('quantity','2');
+  quickPos('pricing_mode','percent');
+  quickPos('markup','30');
+  quickPos('extra_desc_0','Posa in opera');
+  quickPos('extra_amount_0','120');
+  quickPos('extra_mode_0','each');
   q=data().quotes[0];assert.equal(q.positions.length,1);
   let p=q.positions[0];
   let calc=w.GTQuotes.price(p);
@@ -50,20 +69,33 @@ function fmt(x){return Number(x.toFixed(2));}
   assert.equal(vat.vat,481.6,'IVA 22% sulle forniture e 10% sulle pose');
   assert.equal(vat.gross,2801.6);
 
-  // Modifica la stessa posizione senza perdere il collegamento.
-  click('[data-qposition="0"]');fill('pricing_mode','fixed');fill('markup_eur','200');await submit();
+  // Modifica prezzi direttamente e mantieni anche i dettagli avanzati disponibili.
+  quickPos('pricing_mode','fixed');
+  quickPos('markup_eur','200');
   q=data().quotes[0];assert.equal(w.GTQuotes.price(q.positions[0]).supply,1800);
-  click('[data-qposition="0"]');fill('pricing_mode','target');fill('target_price','2400');await submit();
+  quickPos('pricing_mode','target');
+  quickPos('target_price','2400');
   q=data().quotes[0];assert.equal(w.GTQuotes.price(q.positions[0]).supply,2400);
+  click('[data-qposition="0"]');
+  assert.ok(d.getElementById('modalForm'),'Il dettaglio avanzato resta accessibile');
+  click('#cancelModal');
 
   // Salva & riapri la stessa offerta dal menu; non un link Python esterno.
   click('[data-qaction=back]');
   assert.match(d.getElementById('content').textContent,/Archivio preventivi/);
+  const search=d.querySelector('#gtq-search');
+  assert.ok(search,'Manca ricerca rapida archivio');
+  search.value='nessun cliente';search.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(d.querySelector('[data-quote-search]').hidden,true);
+  search.value='rossi';search.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(d.querySelector('[data-quote-search]').hidden,false);
   click('[data-qopen="'+q.id+'"]');
-  assert.match(d.getElementById('content').textContent,/Posizioni dell’offerta/);
+  assert.match(d.getElementById('content').textContent,/Posizioni e prezzi/);
+  assert.equal(d.querySelector('[data-qhead="client"]').value,'Famiglia Rossi');
 
   // Preventivo accettato -> nuovo cantiere, nessun costo fittizio.
-  click('[data-qaction=edit]');fill('status','accettato');await submit();
+  const statusField=quick('status','accettato');
+  statusField.dispatchEvent(new w.Event('change',{bubbles:true}));
   let before=data(),countSites=before.sites.length,countEntries=before.entries.length;
   click('[data-qaction=create-site]');
   let after=data(),site=after.sites.find(s=>s.quoteId===q.id);
@@ -96,8 +128,9 @@ function fmt(x){return Number(x.toFixed(2));}
   click('[data-nav=dashboard]');
   assert.equal(data().quotes.length,2);
   assert.equal(typeof data().quotes[1].positions[0].cost,'string');
+  assert.equal(d.getElementById('modalForm'),null,'Non devono restare modali aperti');
 
   assert.deepEqual(runtimeErrors,[],'Errori runtime browser');
   dom.window.close();
-  console.log('OK: Preventivi integrati, preventivo/posizioni/ricarichi/IVA, stampa PDF demo, cantiere e archivio CRM condiviso.');
+  console.log('OK: compilazione rapida in pagina, salvataggio automatico, ricerca archivio, prezzi/IVA, stampa e cantiere collegato.');
 })().catch(err=>{console.error(err);process.exitCode=1;});
